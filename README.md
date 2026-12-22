@@ -141,3 +141,9 @@ mofu-models = { path = "generated" }
 | `npm run measure`、`npm run measure:native`、`npm run measure:features` | [型検査、ビルド、サイズ、実行時間](docs/measurements.md) |
 
 `verify` には Swift 6、JDK、Gradle、Rust と Cargo が必要です。[検証環境と対象外の範囲](docs/contract.md#verification)
+
+## ライセンス
+
+[MIT](LICENSE) です。`mofu generate` と Playground が出力したコードは、同梱される補助コードも含めて、MIT の著作権表示を付けずに自由な条件で利用、変更、配布できます。
+
+絵文字の照合表は [Unicode License v3](packages/schema/UNICODE-LICENSE.txt) のデータから作っています。`emoji()` を使った生成ファイルに入る Unicode の表示は残してください。

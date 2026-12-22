@@ -42,3 +42,7 @@ const checked = TicketForm.parse(draft)
 ```
 
 `TicketForm` also works as a Standard Schema v1 validator. The underlying `Ticket` still requires a numeric seat count. The checkout includes examples for React, SwiftUI, Compose and Rust in `docs/editors.md`.
+
+## License
+
+MIT.

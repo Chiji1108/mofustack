@@ -28,3 +28,7 @@ export default defineConfig({
 Swift apps can include `Models.swift` directly. Kotlin/JVM apps use `Models.kt` with kotlinx.serialization JSON. Rust apps can use `mofu-models = { path = "generated" }` in Cargo dependencies. This private local crate configures round-trip floating point parsing when required. Set `codecs: false` for direct validation without any JSON dependencies in the generated code.
 
 To include editor types, export the models and form declarations from one entry file and set `schema: 'mofu.forms.ts'`. The checkout includes the full configuration guide in `docs/contract.md`.
+
+## License
+
+MIT. You may use, modify and distribute the code that `mofu generate` writes, including the helpers copied into it, under any terms and without the MIT notice. Generated files that contain the emoji table must keep their Unicode license notice.

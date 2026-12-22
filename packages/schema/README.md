@@ -45,3 +45,7 @@ const restored = archive.parse(body)
 `emoji()` accepts one fully qualified Unicode Emoji 18.0 sequence. To also accept spellings such as `❤`, use `emoji({ allowUnqualified: true })`. Both modes reject isolated components and multiple emoji. The data license is included in `UNICODE-LICENSE.txt`.
 
 For raw form inputs, add `@mofustack/forms`. To generate Swift, Kotlin and Rust code, add `@mofustack/cli` as a development dependency. The checkout includes the full guide in `docs/quickstart.md`.
+
+## License
+
+MIT. The emoji data is covered by the Unicode License v3 in `UNICODE-LICENSE.txt`.
