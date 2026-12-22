@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "fields": {
+    "id": 1,
+    "title": 2,
+    "seats": 3,
+    "balance": 4,
+    "sequence": 5,
+    "reference": 6,
+    "price": 7,
+    "currency": 8,
+    "ratio": 9,
+    "paid": 10,
+    "day": 11,
+    "opens": 12,
+    "createdAt": 13,
+    "ticket": 14,
+    "memo": 15,
+    "memoNull": 16
+  },
+  "retired": { "legacyLabel": 17 }
+}

@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "retired": {
+    "legacyLabel": 17
+  },
+  "fields": [
+    {
+      "name": "id",
+      "tag": 1,
+      "rule": {
+        "kind": "text",
+        "format": "uuid",
+        "brand": "ReceiptId"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": false,
+      "sql": "TEXT",
+      "proto": "string"
+    },
+    {
+      "name": "title",
+      "tag": 2,
+      "rule": {
+        "kind": "text",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "string"
+    },
+    {
+      "name": "seats",
+      "tag": 3,
+      "rule": {
+        "kind": "integer",
+        "minimum": 0
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "INTEGER",
+      "proto": "int64"
+    },
+    {
+      "name": "balance",
+      "tag": 4,
+      "rule": {
+        "kind": "int64"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "INTEGER",
+      "proto": "int64"
+    },
+    {
+      "name": "sequence",
+      "tag": 5,
+      "rule": {
+        "kind": "uint64"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "BLOB",
+      "proto": "uint64"
+    },
+    {
+      "name": "reference",
+      "tag": 6,
+      "rule": {
+        "kind": "bigInteger"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "string"
+    },
+    {
+      "name": "price",
+      "tag": 7,
+      "rule": {
+        "kind": "decimal",
+        "precision": 24,
+        "scale": 2
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "string"
+    },
+    {
+      "name": "currency",
+      "tag": 8,
+      "rule": {
+        "kind": "enum",
+        "values": [
+          "usd",
+          "eur",
+          "jpy"
+        ]
+      },
+      "absent": false,
+      "nullable": false,
+      "default": "usd",
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "string"
+    },
+    {
+      "name": "ratio",
+      "tag": 9,
+      "rule": {
+        "kind": "number"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "REAL",
+      "proto": "double"
+    },
+    {
+      "name": "paid",
+      "tag": 10,
+      "rule": {
+        "kind": "boolean"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "INTEGER",
+      "proto": "bool"
+    },
+    {
+      "name": "day",
+      "tag": 11,
+      "rule": {
+        "kind": "text",
+        "format": "date"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "string"
+    },
+    {
+      "name": "opens",
+      "tag": 12,
+      "rule": {
+        "kind": "text",
+        "format": "time"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "string"
+    },
+    {
+      "name": "createdAt",
+      "tag": 13,
+      "rule": {
+        "kind": "instant"
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "google.protobuf.Timestamp"
+    },
+    {
+      "name": "ticket",
+      "tag": 14,
+      "rule": {
+        "kind": "bytes",
+        "maxLength": 4096
+      },
+      "absent": false,
+      "nullable": false,
+      "patch": true,
+      "sql": "BLOB",
+      "proto": "bytes"
+    },
+    {
+      "name": "memo",
+      "tag": 15,
+      "nullTag": 16,
+      "rule": {
+        "kind": "text",
+        "nullable": true,
+        "maxLength": 500
+      },
+      "absent": true,
+      "nullable": true,
+      "patch": true,
+      "sql": "TEXT",
+      "proto": "string"
+    }
+  ],
+  "checks": []
+}

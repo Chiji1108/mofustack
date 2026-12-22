@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "email": {
+      "type": "string",
+      "x-mofu-format": "email",
+      "format": "email"
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "startsOn": {
+      "type": "string",
+      "x-mofu-format": "date",
+      "format": "date"
+    },
+    "endsOn": {
+      "type": "string",
+      "x-mofu-format": "date",
+      "format": "date"
+    }
+  },
+  "required": [
+    "title",
+    "email",
+    "capacity",
+    "startsOn",
+    "endsOn"
+  ],
+  "additionalProperties": false,
+  "x-mofu-checks": [
+    {
+      "field": "endsOn",
+      "op": ">=",
+      "other": "startsOn"
+    }
+  ],
+  "title": "Event"
+}

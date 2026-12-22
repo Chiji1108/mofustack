@@ -1,0 +1,17 @@
+[
+  ["seats","required"],
+  ["currency","required"],
+  ["seats","integer.unsafe"],
+  ["ratio","type.number"],
+  ["ratio","type.number"],
+  ["price","decimal.scale"],
+  ["reference","integer.syntax"],
+  ["createdAt","instant.range"],
+  ["createdAt","instant.range"],
+  ["createdAt","instant.range"],
+  ["memo","enum.value"],
+  ["currency","enum.value"],
+  ["ticket","bytes.maxLength"],
+  ["paid","required"],
+  ["ticket","required"]
+]

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "undecided"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "online"
+        },
+        "link": {
+          "type": "string",
+          "x-mofu-format": "url",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "kind",
+        "link"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "studio"
+        },
+        "room": {
+          "type": "string",
+          "minLength": 1
+        },
+        "floor": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "kind",
+        "room"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "title": "Venue"
+}

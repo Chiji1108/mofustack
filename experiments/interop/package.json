@@ -1,0 +1,14 @@
+{
+  "name": "mofu-interop-experiment",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node emit.ts --write",
+    "check": "node emit.ts && node --test plan.test.ts",
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@bufbuild/protoc-gen-es": "2.17.0"
+  }
+}

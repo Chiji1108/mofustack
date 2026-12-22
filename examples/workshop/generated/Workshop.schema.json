@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "email": {
+      "type": "string",
+      "x-mofu-format": "email",
+      "format": "email"
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "startsOn": {
+      "type": "string",
+      "x-mofu-format": "date",
+      "format": "date"
+    },
+    "endsOn": {
+      "type": "string",
+      "x-mofu-format": "date",
+      "format": "date"
+    },
+    "id": {
+      "type": "string",
+      "x-mofu-brand": "WorkshopId",
+      "x-mofu-format": "uuid",
+      "format": "uuid"
+    },
+    "host": {
+      "$ref": "#/$defs/Member"
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Session"
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "price": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9999.99,
+      "default": 0
+    },
+    "publishedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-mofu-format": "dateTime",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "title",
+    "email",
+    "capacity",
+    "startsOn",
+    "endsOn",
+    "id",
+    "host",
+    "sessions",
+    "publishedAt"
+  ],
+  "additionalProperties": false,
+  "x-mofu-checks": [
+    {
+      "field": "endsOn",
+      "op": ">=",
+      "other": "startsOn"
+    }
+  ],
+  "$defs": {
+    "Member": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MemberId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "email": {
+          "type": "string",
+          "x-mofu-format": "email",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ],
+      "additionalProperties": false
+    },
+    "MemberId": {
+      "type": "string",
+      "x-mofu-brand": "MemberId",
+      "x-mofu-format": "uuid",
+      "format": "uuid"
+    },
+    "Session": {
+      "type": "object",
+      "properties": {
+        "startsAt": {
+          "type": "string",
+          "x-mofu-format": "time",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$"
+        },
+        "endsAt": {
+          "type": "string",
+          "x-mofu-format": "time",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$"
+        },
+        "speakers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Member"
+          },
+          "minItems": 1
+        },
+        "venue": {
+          "$ref": "#/$defs/Venue"
+        }
+      },
+      "required": [
+        "startsAt",
+        "endsAt",
+        "speakers",
+        "venue"
+      ],
+      "additionalProperties": false,
+      "x-mofu-checks": [
+        {
+          "field": "endsAt",
+          "op": ">",
+          "other": "startsAt"
+        }
+      ]
+    },
+    "Venue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "undecided"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "online"
+            },
+            "link": {
+              "type": "string",
+              "x-mofu-format": "url",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "kind",
+            "link"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "studio"
+            },
+            "room": {
+              "type": "string",
+              "minLength": 1
+            },
+            "floor": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "kind",
+            "room"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "title": "Workshop"
+}

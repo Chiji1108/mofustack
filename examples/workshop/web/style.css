@@ -1,0 +1,116 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: light;
+  --ink: #163c32;
+  --red: #ac3622;
+  --paper: #f8f7f2;
+  --line: #dadbd1;
+  --quiet: #5e6b62;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body, h1, h2 { margin: 0 }
+header, .brand, .language, label, .actions, footer { display: flex; align-items: center }
+header, label, footer { justify-content: space-between }
+header {
+  height: 86px;
+  padding: 0 max(5%, (100% - 1136px) / 2);
+  border-bottom: 1px solid var(--line);
+}
+.brand { gap: 12px; font-size: 22px; font-weight: 720; letter-spacing: -.8px }
+.brand span {
+  border-left: 1px solid #b8c1b8;
+  padding-left: 22px;
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--quiet);
+  letter-spacing: 0;
+}
+button, input { font: inherit; color: inherit }
+button { cursor: pointer; border: none; background: transparent; font-size: 15px; font-weight: 600; border-radius: 9px }
+button:disabled { cursor: default; color: #69746d }
+button:focus-visible { outline: 3px solid #c56b3e; outline-offset: 4px }
+.language { border-radius: 11px; background: #ebede5; padding: 4px; gap: 2px }
+.language button { height: 32px; font-size: 13px; padding: 0 13px; border-radius: 8px }
+.language button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 4px #142a201c }
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 354px;
+  gap: clamp(40px, 8vw, 106px);
+  max-width: 1112px;
+  padding: clamp(50px, 9vh, 100px) 36px 80px;
+  margin: 0 auto;
+}
+h1, h2, footer span:first-child { font-family: Georgia, "Times New Roman", "Hiragino Mincho ProN", serif }
+h1 { margin-bottom: 42px; font-size: clamp(42px, 4.3vw, 57px); font-weight: 500; line-height: 1.1; letter-spacing: -.048em }
+:lang(ja) h1 { font-size: clamp(24px, 3vw, 40px); font-weight: 600; letter-spacing: -.03em; line-height: 1.53 }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 25px }
+.row.contact { grid-template-columns: minmax(0, 1fr) 128px }
+.field { min-width: 0 }
+label { font-weight: 600; font-size: 14px; margin-bottom: 8px }
+small, .caption, .actions span { font-size: 13px; color: var(--quiet); font-weight: 450 }
+input {
+  min-width: 0; width: 100%; height: 51px;
+  background: #fffefa; border: 1px solid #b7c0b5;
+  border-radius: 9px; padding: 0 14px; font-size: 16px; line-height: 1.25;
+}
+input[type=date] { font-variant-numeric: tabular-nums; appearance: none }
+input[aria-invalid=true] { border-color: var(--red); background: #fff6ef }
+input:focus { outline: 3px solid #225d4521; border-color: #225d45 }
+input[aria-invalid=true]:focus { outline-color: #ac36221f; border-color: var(--red) }
+.error { display: block; font-size: 13px; color: var(--red); margin-top: 6px }
+.actions { margin-top: 38px; gap: 10px; padding-top: 24px; border-top: 1px solid var(--line); flex-wrap: wrap }
+.actions span { flex: 1 1 130px }
+.actions .saved { color: #156943; font-weight: 600 }
+.actions .saved::before { content: '✓ '; margin-right: 2px }
+.actions .invalid { color: var(--red) }
+.actions button { height: 47px; padding: 0 18px }
+.actions button:enabled:hover { background: #e8ebe3 }
+.actions .save { background: var(--ink); color: #fff; padding: 0 23px }
+.actions .save:enabled:hover { background: #245e4e }
+.actions .save:disabled { background: #475e53; color: white }
+aside { min-width: 0; align-self: start }
+.caption { margin-bottom: 15px; font-size: 12px; line-height: 1.45; font-weight: 600; text-transform: uppercase; letter-spacing: .13em }
+article {
+  overflow: hidden;
+  border-radius: 15px;
+  background: #fffefa;
+  box-shadow: 0 10px 24px #3038270c, 0 3px 8px #30382709, 0 0 0 1px #42604f19;
+}
+.print { width: 100%; display: block }
+.ticket { padding: 27px 25px 22px }
+.ticket > span { color: var(--red); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums }
+h2 { margin-top: 5px; font-size: 32px; font-weight: 500; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere }
+.tear { margin: 27px 0 19px; border-top: 1px dashed #b6b9ad }
+footer { font-size: 14px; color: var(--quiet); font-weight: 500 }
+footer span:first-child { font-size: 16px; font-weight: 600; letter-spacing: -.04em; color: var(--ink) }
+@media (max-width: 990px) {
+  main { grid-template-columns: minmax(0, 1fr) 300px; gap: 40px }
+  .row { gap: 14px }
+  .row.contact { grid-template-columns: minmax(0, 1fr) 94px }
+  .actions button { padding: 0 12px }
+}
+@media (max-width: 824px) {
+  main { grid-template-columns: minmax(0, 1fr); max-width: 620px; gap: 38px; padding: 40px 24px 48px }
+  h1 { margin-bottom: 32px }
+  header { height: 72px; padding: 0 24px }
+  aside { max-width: 400px; width: 100%; justify-self: center }
+  :lang(ja) h1 { font-size: clamp(24px, 6.7vw, 36px) }
+}
+@media (max-width: 500px) {
+  .brand span { display: none }
+  .row { margin-top: 21px }
+  input { padding: 0 10px }
+  .actions { margin-top: 26px; padding-top: 18px; justify-content: end }
+  .actions button { flex: 1 1 auto; font-size: 14px }
+  .actions span { flex-basis: 100% }
+  .actions span:empty { display: none }
+}
+@media (max-width: 380px) {
+  main { padding-inline: 16px }
+  header { padding: 0 16px }
+  .row { grid-template-columns: minmax(0, 1fr) }
+  .row.contact { grid-template-columns: minmax(0, 1fr) 80px }
+}

@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "models": [
+    {
+      "name": "Profile",
+      "schema": {
+        "kind": "object",
+        "fields": [
+          {
+            "name": "name",
+            "optional": false,
+            "value": {
+              "kind": "text",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "age",
+            "optional": true,
+            "value": {
+              "kind": "integer",
+              "minimum": 0,
+              "maximum": 150
+            }
+          },
+          {
+            "name": "bio",
+            "optional": false,
+            "value": {
+              "kind": "text",
+              "nullable": true,
+              "maxLength": 500
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "inputs": []
+}

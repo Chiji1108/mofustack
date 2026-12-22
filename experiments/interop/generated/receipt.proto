@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package mofu.lab;
+option java_multiple_files = true;
+option java_package = "dev.mofustack.interop";
+option java_outer_classname = "ReceiptWire";
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+message ReceiptRow {
+  reserved 17;
+  reserved "legacy_label";
+  optional string id = 1;
+  optional string title = 2;
+  optional int64 seats = 3;
+  optional int64 balance = 4;
+  optional uint64 sequence = 5;
+  optional string reference = 6;
+  optional string price = 7;
+  optional string currency = 8;
+  optional double ratio = 9;
+  optional bool paid = 10;
+  optional string day = 11;
+  optional string opens = 12;
+  google.protobuf.Timestamp created_at = 13;
+  optional bytes ticket = 14;
+  oneof memo_state {
+    string memo = 15;
+    google.protobuf.NullValue memo_null = 16;
+  }
+}
+
+message ReceiptChange {
+  reserved 1, 17;
+  reserved "id", "legacy_label";
+  optional string title = 2;
+  optional int64 seats = 3;
+  optional int64 balance = 4;
+  optional uint64 sequence = 5;
+  optional string reference = 6;
+  optional string price = 7;
+  optional string currency = 8;
+  optional double ratio = 9;
+  optional bool paid = 10;
+  optional string day = 11;
+  optional string opens = 12;
+  google.protobuf.Timestamp created_at = 13;
+  optional bytes ticket = 14;
+  oneof memo_state {
+    string memo = 15;
+    google.protobuf.NullValue memo_null = 16;
+  }
+}
+
+message Transfer {
+  optional uint32 version = 1;
+  repeated ReceiptRow rows = 2;
+  repeated ReceiptChange patches = 3;
+}

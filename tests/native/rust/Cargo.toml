@@ -1,0 +1,16 @@
+[package]
+name = "mofu-schema-conformance"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lints.rust]
+warnings = "deny"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[[bin]]
+name = "profile"
+path = "../../../examples/profile/native/main.rs"

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    "Cargo.toml": "df677540a16de1f8697570cb974ea0a3a10fbaef9e70c32d3774b1345b3c1ceb",
+    "Models.kt": "8a5ab28babdda60b8445e9e8ccd8ef40b82b38d1a4fafc34b32b3d9253b5a60d",
+    "Models.swift": "924c42663928b76437d09b62ea40764fc9359400eb437c0bf5d8824d807faf17",
+    "Receipt.schema.json": "4b2ce0913d84b909bc90dc47a344bd1e83ba6ccf21df24456641b7fe00c7f0eb",
+    "ReceiptId.schema.json": "4baecb78bc7ea8c914a2d46829f244a424eed29c4112fd7fbf2031b3deca05d1",
+    "ReceiptPatch.schema.json": "1817420d23fd9d23a9a1baa3d286a33605636436683dc183c7b73c0768bf3434",
+    "models.rs": "21c9e6d584ce36bf08fc49326608c9b2a563495dee150777fb45d2fa98090ded",
+    "schema.ir.json": "feba76acbd4a29271cb6fbfdf259a4bfc5098c59e3d59f7f0a36a18515438299"
+  }
+}

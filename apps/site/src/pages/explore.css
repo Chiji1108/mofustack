@@ -1,0 +1,283 @@
+.explore {
+  padding: 74px 0 90px;
+}
+.explore-head {
+  max-width: 740px;
+  padding-bottom: 45px;
+}
+.explore h1,
+.plan h1 {
+  font-size: clamp(46px, 4.8vw, 65px);
+  letter-spacing: -0.052em;
+}
+.explore-head > p,
+.plan > div > p {
+  margin-top: 19px;
+  font-size: 18px;
+  line-height: 1.72;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.examples-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.example {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 28px;
+  border-radius: 18px;
+  min-width: 0;
+  --ink-color: var(--violet);
+  box-shadow: 0 2px 3px #1b154705;
+}
+.example:nth-child(2n) {
+  --ink-color: var(--aqua);
+}
+.example:nth-child(3),
+.example:nth-child(4) {
+  --ink-color: #a34819;
+}
+[data-theme='dark'] .example:nth-child(3),
+[data-theme='dark'] .example:nth-child(4) {
+  --ink-color: #ffb670;
+}
+.example:hover {
+  box-shadow: var(--shadow);
+  border-color: color-mix(in srgb, var(--ink-color) 38%, var(--line));
+  transform: translateY(-3px);
+}
+.example > span {
+  color: var(--ink-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.example > span svg:first-child {
+  width: 46px;
+  height: 46px;
+  padding: 11px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink-color) 9%, var(--paper));
+}
+.example > span svg:nth-child(2) {
+  color: var(--muted);
+}
+.example h2,
+.experiences h2 {
+  font: 720 23px/1.3 var(--display);
+  letter-spacing: -0.035em;
+  margin: 21px 0 11px;
+}
+.example p,
+.experiences p,
+.plan figure p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+.example p {
+  padding-bottom: 22px;
+}
+.example code {
+  display: block;
+  align-content: center;
+  margin-top: auto;
+  min-height: 67px;
+  background: var(--wash);
+  border-radius: 9px;
+  color: var(--ink-color);
+  font-size: 13px;
+  letter-spacing: -0.025em;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.experiences {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9%;
+  border-top: 1px solid var(--line);
+  margin-top: 65px;
+  padding-top: 58px;
+}
+.experiences h2 {
+  font-size: 25px;
+}
+.experiences p {
+  font-size: 16px;
+  max-width: 450px;
+}
+.experiences .inline-link {
+  margin-top: 21px;
+  font-size: 15px;
+}
+.native-links {
+  display: flex;
+  column-gap: 22px;
+  flex-wrap: wrap;
+}
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 9%;
+  padding-block: 108px;
+  align-items: center;
+  min-height: calc(100dvh - 354px);
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  background: var(--lilac);
+  color: var(--violet);
+  font-weight: 620;
+  font-size: 14px;
+  margin-bottom: 23px;
+}
+.plan > div > p + p {
+  font-size: 15px;
+  margin-top: 18px;
+}
+.plan .actions {
+  margin-top: 30px;
+}
+.plan figure {
+  background: linear-gradient(144deg, var(--lilac), var(--wash));
+  border: 1px solid var(--line);
+  padding: 32px;
+  border-radius: 25px;
+}
+.plan figcaption {
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 590;
+  margin-bottom: 17px;
+}
+.plan li > svg {
+  display: block;
+  margin: 8px auto;
+  color: var(--violet);
+}
+.plan li > div,
+.plan li span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+  color: var(--text);
+}
+.plan li > div {
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  background: var(--paper);
+  border-radius: 11px;
+  padding: 17px;
+  font-size: 15px;
+  box-shadow: 0 2px 5px #15184608;
+}
+.plan code {
+  font-size: 13px;
+  color: var(--violet);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.plan figure p {
+  margin-top: 21px;
+  font-size: 14px;
+}
+@media (max-width: 1040px) {
+  .examples-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plan {
+    gap: 5%;
+  }
+  .plan .button {
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+  .plan figure {
+    padding: 25px;
+  }
+}
+@media (max-width: 830px) {
+  .plan {
+    grid-template-columns: 100%;
+    gap: 45px;
+    padding-block: 64px;
+    max-width: 630px;
+  }
+  .explore {
+    padding: 52px 0 66px;
+  }
+  .explore-head {
+    padding-bottom: 36px;
+  }
+  .example {
+    padding: 23px;
+  }
+  .experiences {
+    gap: 5%;
+  }
+}
+@media (max-width: 650px) {
+  .plan h1,
+  .explore h1 {
+    font-size: 42px;
+  }
+  .plan > div > p,
+  .explore-head > p {
+    font-size: 16px;
+  }
+  .examples-grid,
+  .experiences {
+    grid-template-columns: 100%;
+    gap: 17px;
+  }
+  .example {
+    padding: 22px;
+  }
+  .example h2 {
+    font-size: 21px;
+    margin-top: 18px;
+  }
+  .example p {
+    padding-bottom: 17px;
+  }
+  .example code {
+    min-height: 0;
+  }
+  .experiences {
+    gap: 44px;
+    margin-top: 43px;
+    padding-top: 39px;
+  }
+  .experiences h2 {
+    font-size: 23px;
+    margin-top: 15px;
+  }
+  .experiences .inline-link {
+    margin-top: 17px;
+  }
+  .plan {
+    padding: 46px 0 60px;
+  }
+  .plan figure {
+    padding: 20px;
+  }
+  .plan li > div {
+    padding: 15px;
+    font-size: 14px;
+  }
+  .plan .button {
+    padding-inline: 13px;
+    font-size: 14px;
+  }
+}

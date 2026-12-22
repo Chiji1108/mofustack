@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "startsOn": {
+      "type": "string",
+      "x-mofu-format": "date",
+      "format": "date"
+    },
+    "endsOn": {
+      "type": "string",
+      "x-mofu-format": "date",
+      "format": "date"
+    },
+    "recipient": {
+      "$ref": "#/$defs/Member"
+    }
+  },
+  "required": [
+    "title",
+    "startsOn",
+    "endsOn",
+    "recipient"
+  ],
+  "additionalProperties": false,
+  "x-mofu-checks": [
+    {
+      "field": "endsOn",
+      "op": ">=",
+      "other": "startsOn"
+    }
+  ],
+  "$defs": {
+    "Member": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MemberId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "email": {
+          "type": "string",
+          "x-mofu-format": "email",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ],
+      "additionalProperties": false
+    },
+    "MemberId": {
+      "type": "string",
+      "x-mofu-brand": "MemberId",
+      "x-mofu-format": "uuid",
+      "format": "uuid"
+    }
+  },
+  "title": "Invitation"
+}

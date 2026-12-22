@@ -1,0 +1,46 @@
+{
+  "name": "mofustack",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.12"
+  },
+  "scripts": {
+    "build": "tsc -p packages/schema && tsc -p packages/forms && tsc -p packages/cli && node scripts/templates.mjs",
+    "generate:emoji": "node scripts/emoji.mjs --write",
+    "generate": "npm run build && mofu generate --config examples/profile/mofu.config.ts && mofu generate --config examples/workshop/mofu.config.ts && mofu generate --config examples/receipt/mofu.config.ts",
+    "check": "node scripts/emoji.mjs && npm run build && mofu generate --config examples/profile/mofu.config.ts --check && mofu generate --config examples/workshop/mofu.config.ts --check && mofu generate --config examples/receipt/mofu.config.ts --check",
+    "demo": "tsc -p packages/schema && node examples/profile/main.ts",
+    "demo:reactions": "tsc -p packages/schema && node examples/reactions/main.ts",
+    "demo:reactions:native": "npm run build && node scripts/reactions.mjs",
+    "demo:receipt": "tsc -p packages/schema && node examples/receipt/main.ts",
+    "demo:workshop": "tsc -p packages/schema && tsc -p packages/forms && node examples/workshop/main.ts",
+    "site": "npm --prefix apps/site run dev",
+    "site:build": "npm --prefix apps/site run build",
+    "test:site": "npm --prefix apps/site test",
+    "web": "tsc -p packages/schema && tsc -p packages/forms && npm run dev --prefix examples/workshop/web",
+    "test:web": "tsc -p packages/schema && tsc -p packages/forms && npm test --prefix examples/workshop/web",
+    "test:swiftui": "npm run check && node scripts/test-ui.mjs swiftui",
+    "test:compose": "npm run check && node scripts/test-ui.mjs compose",
+    "test": "npm run check && tsc -p tsconfig.json && node --test tests/*.test.ts",
+    "test:types": "npm run build && npm install --prefix .build/ts-compat --ignore-scripts --no-audit --no-fund --save-exact ts5@npm:typescript@5.9.3 ts6@npm:typescript@6.0.3 && node scripts/check-types.mjs",
+    "test:features": "npm run build && node scripts/check-features.mjs",
+    "verify:interop": "npm run check && npm ci --prefix experiments/interop --ignore-scripts --no-audit --no-fund && npm test --prefix experiments/interop",
+    "verify": "npm test && node .build/typescript/tests/conformance.js && node scripts/reactions.mjs",
+    "measure:compare": "npm install --prefix .build/comparison --ignore-scripts --no-audit --no-fund zod@4.6.7 typebox@1.4.10 valibot@1.6.0 arktype@3.0.11 effect@4.2.1 esbuild@0.28.2 && npm run measure -- --compare",
+    "measure:features": "npm run build && node scripts/measure-features.mjs",
+    "measure:native": "npm run check && node scripts/measure-native.mjs",
+    "measure": "npm run build && node scripts/measure.mjs"
+  },
+  "devDependencies": {
+    "@standard-schema/spec": "1.1.0",
+    "@tanstack/form-core": "1.33.6",
+    "@types/node": "26.6.12",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

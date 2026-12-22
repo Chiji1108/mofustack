@@ -1,0 +1,183 @@
+{
+  "Limits": [
+    {"id":"omission and required null","input":{"high":null,"fee":null}},
+    {"id":"null not omission","input":{"low":null,"high":2,"fee":0},"issues":[{"path":["low"],"code":"not_nullable"}]},
+    {"id":"comparison when present","input":{"low":9,"high":2,"fee":1.5},"issues":[{"path":["high"],"code":"compare.gte","other":"low"}]},
+    {"id":"blank is only valid in a form","input":{"low":"","high":"","fee":""},"issues":[{"path":["low"],"code":"type.integer"},{"path":["high"],"code":"type.integer"},{"path":["fee"],"code":"type.number"}]}
+  ],
+  "Visibility": [
+    { "id": "private", "input": "private" },
+    { "id": "team", "input": "team" },
+    { "id": "empty", "input": "", "issues": [{ "path": [], "code": "enum.value" }] },
+    { "id": "unknown", "input": "hidden", "issues": [{ "path": [], "code": "enum.value" }] },
+    { "id": "number", "input": 1, "issues": [{ "path": [], "code": "type.text" }] },
+    { "id": "null", "input": null, "issues": [{ "path": [], "code": "not_nullable" }] }
+  ],
+  "Event": [
+    {"id":"leap day","input":{"title":"Print club","email":"host@example.org","capacity":12,"startsOn":"2028-02-29","endsOn":"2028-03-02"}},
+    {"id":"unrelated failure and order","input":{"title":"Print club","email":"a","capacity":0,"startsOn":"2029-04-01","endsOn":"2028-03-02","x":1},"issues":[{"path":["email"],"code":"format.email"},{"path":["capacity"],"code":"integer.minimum","limit":1},{"path":["x"],"code":"unknown_key"},{"path":["endsOn"],"code":"compare.gte","other":"startsOn"}]},
+    {"id":"no comparisons for invalid date","input":{"title":"Print club","email":"host@example.org","capacity":12,"startsOn":"2031-02-29","endsOn":"2028-03-02"},"issues":[{"path":["startsOn"],"code":"format.date"}]},
+    {"id":"equal date","input":{"title":"Print club","email":"host@example.org","capacity":12,"startsOn":"2028-02-29","endsOn":"2028-02-29"}},
+    {"id":"no text conversion on wire","input":{"title":"Print club","email":"host@example.org","capacity":"2","startsOn":"2028-02-29","endsOn":"2028-03-02"},"issues":[{"path":["capacity"],"code":"type.integer"}]}
+  ],
+  "Schedule": [
+    {"id":"parent error does not suppress child comparison","input":{"startsOn":"2028-03-01","endsOn":"bad","periods":[{"startsOn":"2028-03-10","endsOn":"2028-03-02"}]},"issues":[{"path":["endsOn"],"code":"format.date"},{"path":["periods",0,"endsOn"],"code":"compare.gte","other":"startsOn"}]},
+    {"id":"child failure, sibling and parent comparisons","input":{"startsOn":"2028-03-01","endsOn":"2028-02-01","periods":[{"startsOn":"bad","endsOn":"2028-03-01"},{"startsOn":"2028-03-20","endsOn":"2028-03-02"}]},"issues":[{"path":["periods",0,"startsOn"],"code":"format.date"},{"path":["periods",1,"endsOn"],"code":"compare.gte","other":"startsOn"},{"path":["endsOn"],"code":"compare.gte","other":"startsOn"}]},
+    {"id":"valid nested periods","input":{"startsOn":"2028-03-01","endsOn":"2028-03-10","periods":[{"startsOn":"2028-03-01","endsOn":"2028-03-01"}]}}
+  ],
+  "MemberId": [
+    {"id":"canonical id","input":"10000000-0000-4000-b000-000000000001"},
+    {"id":"id as number","input":123,"issues":[{"path":[],"code":"type.text"}]},
+    {"id":"wrong text length","input":"0","issues":[{"path":[],"code":"format.uuid"}]}
+  ],
+  "Member": [
+    {"id":"member","input":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}},
+    {"id":"nested id","input":{"id":"123","name":"Ada","email":null},"issues":[{"path":["id"],"code":"format.uuid"},{"path":["email"],"code":"not_nullable"}]}
+  ],
+  "Invitation": [
+    {"id":"project and extend","input":{"title":"Print club","startsOn":"2028-02-29","endsOn":"2028-03-02","recipient":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}}},
+    {"id":"keep only applicable checks","input":{"title":"Print club","startsOn":"2028-03-02","endsOn":"2028-02-29","recipient":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}},"issues":[{"path":["endsOn"],"code":"compare.gte","other":"startsOn"}]}
+  ],
+  "Venue": [
+    {"id":"tag only","input":{"kind":"undecided"}},
+    {"id":"tag only rejects fields","input":{"kind":"undecided","room":null},"issues":[{"path":["room"],"code":"unknown_key"}]},
+    {"id":"online","input":{"kind":"online","link":"https://example.org/club"}},
+    {"id":"studio","input":{"kind":"studio","room":"U4","floor":-2}},
+    {"id":"empty link","input":{"kind":"online","link":""},"issues":[{"path":["link"],"code":"format.url"}]},
+    {"id":"wrong payload","input":{"kind":"studio","link":"https://example.org"},"issues":[{"path":["room"],"code":"required"},{"path":["link"],"code":"unknown_key"}]},
+    {"id":"tag undefined","input":{"unknown":3},"issues":[{"path":["kind"],"code":"required"}]},
+    {"id":"tag null","input":{"kind":null,"unknown":3},"issues":[{"path":["kind"],"code":"not_nullable"}]},
+    {"id":"tag 4","input":{"kind":4,"unknown":3},"issues":[{"path":["kind"],"code":"type.text"}]},
+    {"id":"tag new","input":{"kind":"new","unknown":3},"issues":[{"path":["kind"],"code":"variant.tag"}]},
+    {"id":"wrong root","input":[],"issues":[{"path":[],"code":"type.object"}]}
+  ],
+  "Session": [
+    {"id":"session","input":{"startsAt":"09:00","endsAt":"10:30","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"online","link":"https://example.org/club"}}},
+    {"id":"same time different representation","input":{"startsAt":"09:00","endsAt":"09:00:00","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"online","link":"https://example.org/club"}},"issues":[{"path":["endsAt"],"code":"compare.gt","other":"startsAt"}]},
+    {"id":"typed array minimum and dates","input":{"startsAt":"10:00","endsAt":"09:00:59","speakers":[],"venue":{"kind":"online","link":"https://example.org/club"}},"issues":[{"path":["speakers"],"code":"array.minItems","limit":1},{"path":["endsAt"],"code":"compare.gt","other":"startsAt"}]},
+    {"id":"seconds","input":{"startsAt":"09:00","endsAt":"09:00:01","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"online","link":"https://example.org/club"}}}
+  ],
+  "Workshop": [
+    {"id":"price default and nested ids","input":{"title":"Print club","email":"host@example.org","capacity":12,"startsOn":"2028-02-29","endsOn":"2028-03-02","id":"10000000-0000-4000-b000-000000000001","host":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"},"sessions":[{"startsAt":"09:00","endsAt":"10:30","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"online","link":"https://example.org/club"}}],"publishedAt":null},"output":{"title":"Print club","email":"host@example.org","capacity":12,"startsOn":"2028-02-29","endsOn":"2028-03-02","id":"10000000-0000-4000-b000-000000000001","host":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"},"sessions":[{"startsAt":"09:00","endsAt":"10:30","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"online","link":"https://example.org/club"}}],"publishedAt":null,"price":0}},
+    {"id":"two venues","input":{"title":"Print club","email":"host@example.org","capacity":12,"startsOn":"2028-02-29","endsOn":"2028-03-02","id":"10000000-0000-4000-b000-000000000001","host":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"},"sessions":[{"startsAt":"09:00","endsAt":"10:30","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"online","link":"https://example.org/club"}},{"startsAt":"09:00","endsAt":"10:30","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"studio","room":"C"}}],"publishedAt":"2028-02-29T01:02:03Z","price":9999.99,"notes":null}},
+    {"id":"many independent paths","input":{"title":"","email":"host@example.org","capacity":12,"startsOn":"2028-02-29","endsOn":"2027-01-01","id":"10000000-0000-4000-b000-000000000001","host":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"x"},"sessions":[{"startsAt":"09:00","endsAt":"10:30","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}],"venue":{"kind":"online","link":"https://example.org/club"}},{"startsAt":"09:00","endsAt":"08:30","speakers":[{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"},{"id":"x","name":"","email":"host@example.org"}],"venue":{"kind":"online","link":"ftp://x"}}],"publishedAt":"2028-01-01","price":-0.25},"issues":[{"path":["title"],"code":"text.minLength","limit":1},{"path":["host","email"],"code":"format.email"},{"path":["sessions",1,"speakers",1,"id"],"code":"format.uuid"},{"path":["sessions",1,"speakers",1,"name"],"code":"text.minLength","limit":1},{"path":["sessions",1,"venue","link"],"code":"format.url"},{"path":["sessions",1,"endsAt"],"code":"compare.gt","other":"startsAt"},{"path":["price"],"code":"number.minimum","limit":0},{"path":["publishedAt"],"code":"format.dateTime"},{"path":["endsOn"],"code":"compare.gte","other":"startsOn"}]}
+  ],
+  "WorkshopPatch": [
+    {"id":"empty no defaults","input":{}},
+    {"id":"explicit null","input":{"notes":null,"publishedAt":null}},
+    {"id":"partial dates","input":{"endsOn":"2000-01-01"}},
+    {"id":"reversed dates","input":{"startsOn":"2028-03-02","endsOn":"2028-02-29"},"issues":[{"path":["endsOn"],"code":"compare.gte","other":"startsOn"}]},
+    {"id":"cannot change owner or id","input":{"host":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"},"id":"10000000-0000-4000-b000-000000000001"},"issues":[{"path":["host"],"code":"unknown_key"},{"path":["id"],"code":"unknown_key"}]},
+    {"id":"nested children still required","input":{"sessions":[{}]},"issues":[{"path":["sessions",0,"startsAt"],"code":"required"},{"path":["sessions",0,"endsAt"],"code":"required"},{"path":["sessions",0,"speakers"],"code":"required"},{"path":["sessions",0,"venue"],"code":"required"}]}
+  ],
+  "ContactMethod": [
+    {"id":"reference case","input":{"method":"member","id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}},
+    {"id":"inline case","input":{"method":"guest","displayName":"Guest"}},
+    {"id":"reference errors","input":{"method":"member","name":"","email":"host@example.org"},"issues":[{"path":["id"],"code":"required"},{"path":["name"],"code":"text.minLength","limit":1}]}
+  ],
+  "ContactList": [
+    {"id":"nullable references","input":{"owner":null,"contacts":[null,{"method":"member","id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}]}},
+    {"id":"nested required","input":{"contacts":[{},null,{"method":"guest","displayName":""}]},"issues":[{"path":["owner"],"code":"required"},{"path":["contacts",0,"method"],"code":"required"},{"path":["contacts",2,"displayName"],"code":"text.minLength","limit":1}]}
+  ],
+  "Range": [
+    {"id":"null comparison absent","input":{"start":"2028-02-29T01:02:03Z","finish":"2028-02-29T01:02:03Z","low":null,"high":2,"pin":"café","confirm":"café"}},
+    {"id":"equal UTC milliseconds","input":{"start":"2028-02-29T01:02:03Z","finish":"2028-02-29T01:02:03.000Z","low":null,"high":2,"pin":"café","confirm":"café"}},
+    {"id":"all checks fail","input":{"start":"2028-02-29T01:02:03.001Z","finish":"2028-02-29T01:02:03Z","low":2,"high":2,"pin":"café","confirm":"café"},"issues":[{"path":["finish"],"code":"compare.gte","other":"start"},{"path":["high"],"code":"compare.gt","other":"low"},{"path":["confirm"],"code":"compare.eq","other":"pin"}]},
+    {"id":"non-finite input not a string","input":{"start":"2028-02-29T01:02:03Z","finish":"2028-02-29T01:02:03Z","low":"1.2","high":false,"pin":"café","confirm":"café"},"issues":[{"path":["low"],"code":"type.number"},{"path":["high"],"code":"type.number"}]},
+    {"id":"missing sibling and invalid order","input":{"start":"2028-02-29T01:02:03Z","finish":null,"low":2.01,"high":2,"confirm":"café"},"issues":[{"path":["finish"],"code":"not_nullable"},{"path":["pin"],"code":"required"},{"path":["high"],"code":"compare.gt","other":"low"}]}
+  ],
+  "Formats": [
+    {"id":"mail accepts host@example.org","input":{"mail":"host@example.org"}},
+    {"id":"mail accepts a+b_c.d@foo-bar.org","input":{"mail":"a+b_c.d@foo-bar.org"}},
+    {"id":"mail accepts o'brien@example.org","input":{"mail":"o'brien@example.org"}},
+    {"id":"mail accepts !#$%&'*+/=?^_`{|}~-@x.y","input":{"mail":"!#$%&'*+/=?^_`{|}~-@x.y"}},
+    {"id":"mail accepts xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com","input":{"mail":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com"}},
+    {"id":"mail rejects a@x","input":{"mail":"a@x"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects @a.b","input":{"mail":"@a.b"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects  a@example.com","input":{"mail":" a@example.com"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects a@-example.org","input":{"mail":"a@-example.org"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects ex@x..org","input":{"mail":"ex@x..org"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects x@x.y\n","input":{"mail":"x@x.y\n"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects x..y@x.com","input":{"mail":"x..y@x.com"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects x.@x.y","input":{"mail":"x.@x.y"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects .x@x.y","input":{"mail":".x@x.y"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects a@@x.com","input":{"mail":"a@@x.com"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects 猫@example.org","input":{"mail":"猫@example.org"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects a@1.2.3.4","input":{"mail":"a@1.2.3.4"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com","input":{"mail":"a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"mail rejects xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@x.com","input":{"mail":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@x.com"},"issues":[{"path":["mail"],"code":"format.email"}]},
+    {"id":"site accepts https://example.org","input":{"site":"https://example.org"}},
+    {"id":"site accepts http://localhost:3000/hello?q=a+b#demo","input":{"site":"http://localhost:3000/hello?q=a+b#demo"}},
+    {"id":"site accepts HTTP://127.0.0.1:65535/a%2fb","input":{"site":"HTTP://127.0.0.1:65535/a%2fb"}},
+    {"id":"site accepts https://x.test/!$&()*:,;=@/~","input":{"site":"https://x.test/!$&()*:,;=@/~"}},
+    {"id":"site accepts https://xn--eckwd4c7c.example/","input":{"site":"https://xn--eckwd4c7c.example/"}},
+    {"id":"site rejects ","input":{"site":""},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects file:///tmp","input":{"site":"file:///tmp"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects http://0","input":{"site":"http://0"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects http://127.01.0.1","input":{"site":"http://127.01.0.1"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://256.1.1.1","input":{"site":"https://256.1.1.1"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https:///path","input":{"site":"https:///path"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x:0","input":{"site":"https://x:0"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x:65536","input":{"site":"https://x:65536"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x:-1","input":{"site":"https://x:-1"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://user:pass@example.org","input":{"site":"https://user:pass@example.org"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x\\evil","input":{"site":"https://x\\evil"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x/%","input":{"site":"https://x/%"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x/%za","input":{"site":"https://x/%za"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x/y z","input":{"site":"https://x/y z"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x#one#two","input":{"site":"https://x#one#two"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x:12:34","input":{"site":"https://x:12:34"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://x:","input":{"site":"https://x:"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://[::1]","input":{"site":"https://[::1]"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"site rejects https://猫.jp","input":{"site":"https://猫.jp"},"issues":[{"path":["site"],"code":"format.url"}]},
+    {"id":"key accepts 10000000-0000-4000-b000-000000000001","input":{"key":"10000000-0000-4000-b000-000000000001"}},
+    {"id":"key accepts 10000000-0000-4000-B000-000000000001","input":{"key":"10000000-0000-4000-B000-000000000001"}},
+    {"id":"key accepts 00000000-0000-0000-0000-000000000000","input":{"key":"00000000-0000-0000-0000-000000000000"}},
+    {"id":"key rejects 0000000-0000-4000-b000-000000000001","input":{"key":"0000000-0000-4000-b000-000000000001"},"issues":[{"path":["key"],"code":"format.uuid"}]},
+    {"id":"key rejects 10000000_0000-4000-b000-000000000001","input":{"key":"10000000_0000-4000-b000-000000000001"},"issues":[{"path":["key"],"code":"format.uuid"}]},
+    {"id":"key rejects g0000000-0000-4000-b000-000000000001","input":{"key":"g0000000-0000-4000-b000-000000000001"},"issues":[{"path":["key"],"code":"format.uuid"}]},
+    {"id":"key rejects {10000000-0000-4000-b000-000000000001}","input":{"key":"{10000000-0000-4000-b000-000000000001}"},"issues":[{"path":["key"],"code":"format.uuid"}]},
+    {"id":"day accepts 0001-01-01","input":{"day":"0001-01-01"}},
+    {"id":"day accepts 2000-02-29","input":{"day":"2000-02-29"}},
+    {"id":"day accepts 2024-02-29","input":{"day":"2024-02-29"}},
+    {"id":"day accepts 9999-12-31","input":{"day":"9999-12-31"}},
+    {"id":"day rejects 0000-01-01","input":{"day":"0000-01-01"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"day rejects 2025-02-29","input":{"day":"2025-02-29"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"day rejects 1900-02-29","input":{"day":"1900-02-29"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"day rejects 1999-04-31","input":{"day":"1999-04-31"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"day rejects 2000-2-03","input":{"day":"2000-2-03"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"day rejects 2019-00-00","input":{"day":"2019-00-00"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"day rejects 2019-13-01","input":{"day":"2019-13-01"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"day rejects 2019-03-00","input":{"day":"2019-03-00"},"issues":[{"path":["day"],"code":"format.date"}]},
+    {"id":"clock accepts 00:00","input":{"clock":"00:00"}},
+    {"id":"clock accepts 23:59","input":{"clock":"23:59"}},
+    {"id":"clock accepts 23:59:59","input":{"clock":"23:59:59"}},
+    {"id":"clock rejects 09:3","input":{"clock":"09:3"},"issues":[{"path":["clock"],"code":"format.time"}]},
+    {"id":"clock rejects 24:00","input":{"clock":"24:00"},"issues":[{"path":["clock"],"code":"format.time"}]},
+    {"id":"clock rejects 12:60","input":{"clock":"12:60"},"issues":[{"path":["clock"],"code":"format.time"}]},
+    {"id":"clock rejects 12:12:60","input":{"clock":"12:12:60"},"issues":[{"path":["clock"],"code":"format.time"}]},
+    {"id":"clock rejects 01:02:03Z","input":{"clock":"01:02:03Z"},"issues":[{"path":["clock"],"code":"format.time"}]},
+    {"id":"instant accepts 2028-02-29T01:02:03Z","input":{"instant":"2028-02-29T01:02:03Z"}},
+    {"id":"instant accepts 2028-02-29T23:59:59.999Z","input":{"instant":"2028-02-29T23:59:59.999Z"}},
+    {"id":"instant rejects 2029-02-29T01:02:03Z","input":{"instant":"2029-02-29T01:02:03Z"},"issues":[{"path":["instant"],"code":"format.dateTime"}]},
+    {"id":"instant rejects 2028-02-29T01:02:03.1Z","input":{"instant":"2028-02-29T01:02:03.1Z"},"issues":[{"path":["instant"],"code":"format.dateTime"}]},
+    {"id":"instant rejects 2028-02-29T01:02Z","input":{"instant":"2028-02-29T01:02Z"},"issues":[{"path":["instant"],"code":"format.dateTime"}]},
+    {"id":"instant rejects 2028-02-29T01:02:03+00:00","input":{"instant":"2028-02-29T01:02:03+00:00"},"issues":[{"path":["instant"],"code":"format.dateTime"}]},
+    {"id":"instant rejects 2028-02-29T01:02:03z","input":{"instant":"2028-02-29T01:02:03z"},"issues":[{"path":["instant"],"code":"format.dateTime"}]},
+    {"id":"instant rejects 2028-02-29T24:59:00Z","input":{"instant":"2028-02-29T24:59:00Z"},"issues":[{"path":["instant"],"code":"format.dateTime"}]},
+    {"id":"score -1.25","input":{"score":-1.25}},
+    {"id":"score 0","input":{"score":0}},
+    {"id":"score 0.05","input":{"score":0.05}},
+    {"id":"score 1.2345678901234567","input":{"score":1.2345678901234567}},
+    {"id":"score 2.5","input":{"score":2.5}},
+    {"id":"score 2.500001","input":{"score":2.500001},"issues":[{"path":["score"],"code":"number.maximum","limit":2.5}]},
+    {"id":"score -1.26","input":{"score":-1.26},"issues":[{"path":["score"],"code":"number.minimum","limit":-1.25}]},
+    {"id":"score \"0\"","input":{"score":"0"},"issues":[{"path":["score"],"code":"type.number"}]},
+    {"id":"score {}","input":{"score":{}},"issues":[{"path":["score"],"code":"type.number"}]},
+    {"id":"score false","input":{"score":false},"issues":[{"path":["score"],"code":"type.number"}]}
+  ],
+  "Quote": [
+    {"id":"finite amount","input":{"amount":1.25,"ceiling":2.5,"seats":5,"label":"class"}},
+    {"id":"over budget","input":{"amount":1.25,"ceiling":1,"seats":1,"label":"class"},"issues":[{"path":["amount"],"code":"compare.lte","other":"ceiling"}]}
+  ]
+}

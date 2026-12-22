@@ -1,0 +1,14 @@
+{
+  "name": "@mofustack/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.12" },
+  "bin": { "mofu": "./bin/mofu.mjs" },
+  "files": ["dist", "bin", "native"],
+  "exports": {
+    ".": "./dist/config.js",
+    "./emit": "./dist/emit/portable.js"
+  },
+  "dependencies": { "@mofustack/schema": "0.0.0" }
+}

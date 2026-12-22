@@ -1,0 +1,340 @@
+.measurements {
+  max-width: 1000px;
+}
+.bench-jump {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+.bench-jump a {
+  display: inline-block;
+  padding: 7px 15px;
+  font-size: 14px;
+  font-weight: 540;
+  color: var(--violet);
+  border: 1px solid var(--line);
+  border-radius: 25px;
+}
+.bench-jump a:hover {
+  background: var(--lilac);
+  border-color: var(--violet);
+}
+.measurements section {
+  border-top: 1px solid var(--line);
+  padding-top: 51px;
+}
+.measurements section + section {
+  margin-top: 60px;
+}
+.measurements h2 {
+  font: 730 31px/1.35 var(--display);
+  letter-spacing: -0.038em;
+}
+.measurements section p,
+.measurements section li {
+  margin-top: 17px;
+  max-width: 820px;
+  color: var(--text);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.measurements section p.note,
+.measurements section .explain-measure {
+  margin-top: 17px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.measurements section .inline-link {
+  margin-top: 15px;
+  font-size: 15px;
+}
+.plot,
+.simple-table,
+.bench-code {
+  margin-top: 26px;
+  padding: 0 24px 21px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 4px 20px #493a9c07;
+  background: var(--paper);
+}
+.plot .switches {
+  padding-top: 5px;
+  border-bottom: 1px solid var(--line);
+  min-height: 55px;
+}
+.measurements table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.measurements th:first-child {
+  text-align: left;
+}
+.measurements th,
+.measurements td {
+  padding: 15px 10px;
+  font-weight: 445;
+}
+.measurements th:first-child {
+  padding-left: 0;
+  font-weight: 535;
+}
+.measurements td:last-child,
+.measurements th:last-child {
+  padding-right: 0;
+}
+.measurements th,
+.measurements td {
+  border-bottom: 1px solid var(--hair);
+}
+.measurements thead th {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.plot .track-col {
+  width: 37%;
+  text-align: left;
+}
+.plot .amount-col {
+  width: 10%;
+}
+.plot tbody .amount-col {
+  font-weight: 620;
+}
+.track {
+  background: var(--box);
+  border-radius: 6px;
+  height: 12px;
+}
+.track div {
+  height: 100%;
+  background: color-mix(in srgb, var(--accent) 38%, var(--line));
+  border-radius: 6px;
+  transition: width 0.32s ease;
+}
+.plot tbody tr:first-child {
+  color: var(--violet);
+}
+.plot tbody tr:first-child .track div {
+  background: var(--accent);
+}
+.plot .explain-measure {
+  min-height: 50px;
+}
+.measurements details {
+  margin-top: 20px;
+  padding-left: 2px;
+}
+.measurements summary {
+  cursor: pointer;
+  width: fit-content;
+  font-weight: 560;
+  color: var(--violet);
+  font-size: 15px;
+}
+.measurements details p {
+  font-size: 15px;
+}
+.simple-table {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.simple-table table {
+  min-width: max-content;
+}
+.simple-table tbody tr:last-child > * {
+  border: none;
+}
+.trip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 14px;
+  border-radius: 18px;
+  background: var(--wash);
+  margin: 29px 0;
+  padding: 30px;
+}
+.trip > div {
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  color: var(--muted);
+}
+.trip span {
+  display: grid;
+  gap: 3px;
+  text-align: center;
+  color: var(--violet);
+  font-weight: 600;
+}
+.trip small {
+  font-size: 14px;
+  font-weight: 480;
+  color: var(--muted);
+}
+.measurements ul {
+  list-style: disc;
+  padding-left: 22px;
+}
+.measurements ul li + li {
+  margin-top: 8px;
+}
+.bench-code {
+  max-width: 650px;
+  background: var(--wash);
+}
+.bench-code > div,
+.bench-code span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bench-code > div {
+  padding: 6px 0;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+.bench-code pre {
+  overflow: auto;
+  font-size: 14px;
+  color: var(--violet);
+  padding-top: 17px;
+  line-height: 1.85;
+}
+@media (max-width: 950px) {
+  .plot .track-col {
+    width: 25%;
+  }
+  .trip > div {
+    gap: 2.4vw;
+  }
+  .trip {
+    padding: 23px;
+  }
+}
+@media (max-width: 800px) {
+  .plot .track-col {
+    display: none;
+  }
+  .measurements .plot td,
+  .measurements .plot th {
+    padding-inline: 4px;
+  }
+  .trip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .trip > div {
+    gap: 0;
+    position: relative;
+    justify-content: center;
+  }
+  .trip svg {
+    position: absolute;
+    left: 0;
+    transform: translateX(-50%);
+  }
+  .trip > div:nth-child(4) svg {
+    display: none;
+  }
+}
+@media (max-width: 610px) {
+  .plot .switches {
+    gap: 4px;
+  }
+  .plot .switches button {
+    padding-inline: 6px;
+    font-size: 13px;
+    flex: 1;
+  }
+  .measurements table {
+    font-size: 13px;
+  }
+  .measurements thead th {
+    font-size: 12px;
+    white-space: normal;
+  }
+  .plot .amount-col {
+    width: 18%;
+  }
+  .plot .amount-col + td,
+  .plot .amount-col + th {
+    width: 20%;
+  }
+  .plot .amount-col + td + td,
+  .plot .amount-col + th + th {
+    width: 24%;
+  }
+  .plot table {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+  .plot,
+  .simple-table,
+  .bench-code {
+    padding-inline: 13px;
+  }
+  .measurements section {
+    padding-top: 38px;
+  }
+  .measurements section + section {
+    margin-top: 42px;
+  }
+  .measurements h2 {
+    font-size: 25px;
+  }
+  .measurements section p,
+  .measurements section li {
+    font-size: 15px;
+  }
+  .bench-jump a {
+    font-size: 13px;
+    padding: 6px 11px;
+  }
+  .trip {
+    padding: 18px 10px;
+  }
+  .trip span {
+    font-size: 13px;
+  }
+  .trip small {
+    font-size: 12px;
+  }
+  .bench-code pre {
+    font-size: 13px;
+  }
+}
+@media (max-width: 410px) {
+  .plot table {
+    font-size: 12px;
+  }
+  .measurements .plot td,
+  .measurements .plot th {
+    padding-inline: 2px;
+  }
+  .measurements .plot .amount-col {
+    width: 20%;
+    letter-spacing: -0.04em;
+  }
+  .measurements .plot thead th {
+    font-size: 11px;
+  }
+  .plot .switches button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .trip svg {
+    width: 14px;
+  }
+}

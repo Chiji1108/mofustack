@@ -1,0 +1,280 @@
+{
+  "version": 3,
+  "models": [
+    {
+      "name": "Receipt",
+      "schema": {
+        "kind": "object",
+        "fields": [
+          {
+            "name": "id",
+            "optional": false,
+            "value": {
+              "kind": "ref",
+              "name": "ReceiptId"
+            }
+          },
+          {
+            "name": "title",
+            "optional": false,
+            "value": {
+              "kind": "text",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "seats",
+            "optional": false,
+            "value": {
+              "kind": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "balance",
+            "optional": false,
+            "value": {
+              "kind": "int64"
+            }
+          },
+          {
+            "name": "sequence",
+            "optional": false,
+            "value": {
+              "kind": "uint64"
+            }
+          },
+          {
+            "name": "reference",
+            "optional": false,
+            "value": {
+              "kind": "bigInteger"
+            }
+          },
+          {
+            "name": "price",
+            "optional": false,
+            "value": {
+              "kind": "decimal",
+              "precision": 24,
+              "scale": 2
+            }
+          },
+          {
+            "name": "currency",
+            "optional": true,
+            "value": {
+              "kind": "enum",
+              "values": [
+                "usd",
+                "eur",
+                "jpy"
+              ]
+            },
+            "default": "usd"
+          },
+          {
+            "name": "ratio",
+            "optional": false,
+            "value": {
+              "kind": "number"
+            }
+          },
+          {
+            "name": "paid",
+            "optional": false,
+            "value": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "day",
+            "optional": false,
+            "value": {
+              "kind": "text",
+              "format": "date"
+            }
+          },
+          {
+            "name": "opens",
+            "optional": false,
+            "value": {
+              "kind": "text",
+              "format": "time"
+            }
+          },
+          {
+            "name": "createdAt",
+            "optional": false,
+            "value": {
+              "kind": "instant"
+            }
+          },
+          {
+            "name": "ticket",
+            "optional": false,
+            "value": {
+              "kind": "bytes",
+              "maxLength": 4096
+            }
+          },
+          {
+            "name": "memo",
+            "optional": true,
+            "value": {
+              "kind": "text",
+              "nullable": true,
+              "maxLength": 500
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceiptId",
+      "schema": {
+        "kind": "text",
+        "format": "uuid",
+        "brand": "ReceiptId"
+      }
+    },
+    {
+      "name": "ReceiptPatch",
+      "schema": {
+        "kind": "object",
+        "fields": [
+          {
+            "name": "title",
+            "optional": true,
+            "value": {
+              "kind": "text",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "seats",
+            "optional": true,
+            "value": {
+              "kind": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "balance",
+            "optional": true,
+            "value": {
+              "kind": "int64"
+            }
+          },
+          {
+            "name": "sequence",
+            "optional": true,
+            "value": {
+              "kind": "uint64"
+            }
+          },
+          {
+            "name": "reference",
+            "optional": true,
+            "value": {
+              "kind": "bigInteger"
+            }
+          },
+          {
+            "name": "price",
+            "optional": true,
+            "value": {
+              "kind": "decimal",
+              "precision": 24,
+              "scale": 2
+            }
+          },
+          {
+            "name": "currency",
+            "optional": true,
+            "value": {
+              "kind": "enum",
+              "values": [
+                "usd",
+                "eur",
+                "jpy"
+              ]
+            }
+          },
+          {
+            "name": "ratio",
+            "optional": true,
+            "value": {
+              "kind": "number"
+            }
+          },
+          {
+            "name": "paid",
+            "optional": true,
+            "value": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "day",
+            "optional": true,
+            "value": {
+              "kind": "text",
+              "format": "date"
+            }
+          },
+          {
+            "name": "opens",
+            "optional": true,
+            "value": {
+              "kind": "text",
+              "format": "time"
+            }
+          },
+          {
+            "name": "createdAt",
+            "optional": true,
+            "value": {
+              "kind": "instant"
+            }
+          },
+          {
+            "name": "ticket",
+            "optional": true,
+            "value": {
+              "kind": "bytes",
+              "maxLength": 4096
+            }
+          },
+          {
+            "name": "memo",
+            "optional": true,
+            "value": {
+              "kind": "text",
+              "nullable": true,
+              "maxLength": 500
+            }
+          }
+        ]
+      },
+      "patchOf": "Receipt"
+    }
+  ],
+  "inputs": [
+    {
+      "name": "ReceiptForm",
+      "model": "Receipt",
+      "textFields": [
+        "seats",
+        "balance",
+        "sequence",
+        "reference",
+        "price",
+        "ratio",
+        "createdAt"
+      ]
+    }
+  ]
+}

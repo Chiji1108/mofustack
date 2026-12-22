@@ -1,0 +1,10 @@
+{
+  "name": "@mofustack/forms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist"],
+  "exports": { ".": "./dist/index.js" },
+  "dependencies": { "@mofustack/schema": "0.0.0" }
+}
