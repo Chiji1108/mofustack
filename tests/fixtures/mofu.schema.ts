@@ -79,6 +79,12 @@ export const ContactMethod = variant('method', {
   guest: object({ displayName: text().nonempty() }),
 })
 
+// Swift's Optional also has a none, and Kotlin code inside a variant returns Boolean.
+export const Answer = variant('kind', {
+  none: object({}),
+  boolean: object({ value: boolean() }),
+})
+
 export const ContactList = object({
   owner: Member.nullable(),
   contacts: array(ContactMethod.nullable()).min(1),

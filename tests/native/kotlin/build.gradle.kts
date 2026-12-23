@@ -1,5 +1,6 @@
 plugins {
     kotlin("jvm") version "2.4.21"
+    kotlin("plugin.serialization") version "2.4.21" apply false
     application
 }
 
@@ -7,6 +8,9 @@ repositories { mavenCentral() }
 
 val mode = providers.gradleProperty("mode").orElse("conformance").get()
 layout.buildDirectory.set(layout.projectDirectory.dir("../../../.build/kotlin/$mode"))
+
+// Finding serializers by type needs the plugin. Every other mode checks that the models compile without it.
+if (mode == "conformance") apply(plugin = "org.jetbrains.kotlin.plugin.serialization")
 
 dependencies {
     if (mode !in listOf("direct", "measure", "guide", "brands", "values", "reactions", "sizeText", "sizeEmoji")) implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

@@ -90,7 +90,7 @@
 | 差分 | `changedFields(Receipt, a, b)` | `b.changedFields(from: a)` | `b.changedFields(a)` | `b.changed_fields(&a)` |
 | タイトルで整列 | `rows.sort(orderBy(Receipt, 'title'))` | `rows.sorted(by: Receipt.OrderBy.title)` | `rows.sortedWith(Receipt.OrderBy.title)` | `rows.sort_by(Receipt::by_title)` |
 
-ネイティブの整列関数は [`ordering: true`](../examples/receipt/mofu.config.ts) で生成します。判定の前に編集済みレコードを検査してください。標準の `==`、構造体の自動比較や JSON 文字列比較を共通の判定に使わないでください。
+ネイティブの整列関数は [`ordering: true`](../examples/receipt/mofu.config.ts) で生成します。判定の前に編集済みレコードを検査してください。標準の `==`、構造体の自動比較や JSON 文字列比較を共通の判定に使わないでください。Swift のモデルは `Hashable` なので、`Set` や `NavigationLink(value:)` にそのまま渡せます。この場合の一致は `==` に従います。
 
 ## 欠損・部分更新・新旧の共存
 

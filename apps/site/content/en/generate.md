@@ -13,7 +13,7 @@ npm install -D --offline ./mofustack-cli-*.tgz
 
 ## Create mofu.schema.ts [#model]
 
-Export each model and form by name. The CLI imports the declaration and config into Node.js. Use trusted local files. The browser editor accepts a smaller declaration syntax and never runs arbitrary JavaScript.
+Export each model and form by name. The CLI imports the declaration and config into Node.js. Use trusted local files. A declaration split across files can import `order.ts` as `./order` or `./order.js`. The browser editor accepts a smaller declaration syntax and never runs arbitrary JavaScript.
 
 ```ts
 import { form } from '@mofustack/forms'

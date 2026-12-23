@@ -17,8 +17,8 @@ internal class MofuInput(
     private val restoring: Boolean,
     private val discriminator: String? = null,
 ) {
-    fun issue(code: String, limit: Number? = null) {
-        issues += MofuIssue(code, path, limit)
+    fun issue(code: String, expected: String? = null) {
+        issues += MofuIssue(code, path, expected = expected)
     }
 
     private fun mismatch(code: String): Nothing? {
@@ -42,10 +42,11 @@ internal class MofuInput(
     fun <T> defaulted(value: T, read: (MofuInput) -> MofuRead<T>?): MofuRead<T>? =
         if (raw == null && !restoring) MofuRead(value) else read(this)
 
-    fun <T : Any> enumeration(lookup: (String) -> T?): MofuRead<T>? {
+    fun <T : Any> enumeration(values: List<T>, wire: (T) -> String): MofuRead<T>? {
         val s = text() ?: return null
-        val value = lookup(s.value) ?: return mismatch("enum.value")
-        return MofuRead(value)
+        values.firstOrNull { wire(it) == s.value }?.let { return MofuRead(it) }
+        issue("enum.value", values.joinToString(transform = wire))
+        return null
     }
 
     fun fields(): MofuObject? {

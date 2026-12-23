@@ -76,9 +76,10 @@ export const Quote = object({ currency: enumOf('USD', 'EUR', 'JPY').default('USD
   assert.deepEqual(wire.enum, ['USD', 'EUR', 'JPY'])
   assert.equal(wire.default, 'USD')
   const before = snapshot(dir)
-  for (const collision of ['usd', 'SELF']) {
-    writeFileSync(schema, declaration.replace('EUR', collision))
-    assert.match(cli(2, 'generate'), /QuoteCurrency needs distinct/)
+  for (const [value, problem] of [['usd', /QuoteCurrency needs distinct/], ['SELF', /QuoteCurrency cannot use "self"/],
+    ['allCases', /QuoteCurrency cannot use "allCases"/]] as const) {
+    writeFileSync(schema, declaration.replace('EUR', value))
+    assert.match(cli(2, 'generate'), problem)
     assert.deepEqual(snapshot(dir), before)
   }
 })
@@ -266,6 +267,22 @@ test('invalid declarations and configuration fail before output with actionable 
   writeFileSync(config, 'export const targets = []')
   assert.match(cli(2, 'generate'), /export default defineConfig/)
   assert(!existsSync(dir))
+})
+
+test('declarations load with the package type and import paths their app already uses', t => {
+  const { cli, cwd, dir, schema } = project(t)
+  writeFileSync(join(cwd, 'package.json'), '{"private":true,"type":"commonjs"}')
+  mkdirSync(join(cwd, 'models'))
+  const write = (file: string, source: string) => writeFileSync(join(cwd, 'models', file), source)
+  write('index.ts', "export { Order } from './order'\nexport { Status } from './status.js'")
+  write('order.ts', "import { object } from '@mofustack/schema'\nimport { Status } from './status.js'\nexport const Order = object({ status: Status })")
+  write('status.ts', "import { enumOf } from '@mofustack/schema'\nexport const Status = enumOf('draft', 'paid')")
+  writeFileSync(schema, "export * from './models'")
+  cli(0, 'generate')
+  cli(0, 'generate', '--check')
+  assert.match(read(join(dir, 'Models.swift')), /public var status: Status/)
+  write('order.ts', "export { Order } from './missing'")
+  assert.match(cli(2, 'generate'), /Cannot find module .*models\/missing' imported from .*order\.ts/)
 })
 
 test('a custom config can select only IR and resolves files relative to itself', t => {

@@ -75,6 +75,7 @@ export const quote = (value: string) => JSON.stringify(value)
 export const indent = (source: string, width = 4) =>
   source.split('\n').map(line => line && ' '.repeat(width) + line).join('\n')
 
+// scripts/check-features.mjs compiles a model for every other type name in the generated code.
 const reserved = new Set([
   'Data', 'ULong', 'UInt64', 'UInt8', 'Int32', 'UInt32', 'ByteArray', 'BigInteger', 'BigDecimal',
   'Self', 'String', 'Int', 'Int64', 'Bool', 'Boolean', 'Long', 'Double', 'Array', 'List',
@@ -86,6 +87,8 @@ const reserved = new Set([
   'Float', 'UInt', 'Double', 'Regex', 'Character', 'Exception', 'IllegalStateException', 'Iterator',
   'Serializable', 'StringBuilder', 'Pair', 'Throwable', 'Sequence', 'Char', 'Byte', 'Hashable', 'Fields',
   'SerialDescriptor', 'Unit', 'Any', 'Nothing', 'Companion', 'IllegalArgumentException',
+  'ArraySlice', 'CaseIterable', 'ClosedRange', 'FixedWidthInteger', 'Unicode', 'Void', 'JvmInline', 'MutableList',
+  'AsRef', 'Copy', 'Fn', 'FnOnce', 'From', 'Ord', 'PartialOrd', 'ToOwned', 'TryFrom', 'P', 'S',
 ])
 
 export function checkModelName(name: string) {
@@ -139,8 +142,11 @@ export function enumMember(wire: string) {
 
 function alternatives(values: readonly string[], name: string, codes = false) {
   const members = codes ? values.map(enumMember) : values
+  // Self is a type in Swift and Rust. Swift lists the values of an enum in its own allCases.
+  const taken = members.find(v => v === 'self' || (codes && v === 'allCases'))
+  if (taken) throw new DefinitionError(`${name} cannot use "${taken}". Generated types need that name.`)
   const unique = new Set(members.map(snakeCase))
-  if (unique.size !== members.length || members.some(v => !/^[a-z][a-zA-Z0-9]*$/.test(v) || v === 'self')) {
+  if (unique.size !== members.length || members.some(v => !/^[a-z][a-zA-Z0-9]*$/.test(v))) {
     const expected = codes ? 'lowerCamelCase values or uppercase codes such as USD' : 'lowerCamelCase values such as draft and published'
     throw new DefinitionError(`${name} needs distinct ${expected}.`)
   }

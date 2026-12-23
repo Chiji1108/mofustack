@@ -10,10 +10,10 @@ import {
 const keywords = new Set(('associatedtype class deinit enum extension fileprivate func import init inout ' +
   'internal let open operator private precedencegroup protocol public rethrows static struct subscript ' +
   'typealias var break case catch continue default defer do else fallthrough for guard if in repeat return ' +
-  'switch throw where while as any false is nil some throws true try typealias await actor').split(' '))
+  'super switch throw where while as any false is nil some throws true try typealias await actor').split(' '))
 const id = (name: string) => keywords.has(name) ? '\u0060' + name + '\u0060' : name
-// Stored properties share a namespace with parameterless methods. Keep constructor labels and wire keys stable.
-const property = (key: string) => ['validate', 'validated', 'evaluate'].includes(key) ? key + '_' : id(key)
+// Stored properties share a namespace with parameterless methods and Hashable. Keep constructor labels and wire keys stable.
+const property = (key: string) => ['validate', 'validated', 'evaluate', 'hashValue'].includes(key) ? key + '_' : id(key)
 // Swift argument labels accept most keywords unescaped. "inout" is parsed as a modifier.
 const label = (name: string) => name === 'inout' ? id(name) : name
 
@@ -378,7 +378,7 @@ function variant(model: Extract<NativeModel, { kind: 'variant' }>, codecs: boole
     const label = `case ${quote(c.name)} where tag.utf8.elementsEqual(${quote(c.name)}.utf8):`
     const read = c.model
       ? `return ${c.model}.read(fields.payload(tag: ${quote(tag)})).map(Self.${id(c.name)})`
-      : `fields.checkKeys([${quote(tag)}])\nreturn .${id(c.name)}`
+      : `fields.checkKeys([${quote(tag)}])\nreturn Self.${id(c.name)}`
     return label + '\n' + indent(read)
   })
   const encode = cases.map(c => `case .${id(c.name)}${c.model ? '(let value)' : ''}:
@@ -389,7 +389,7 @@ fileprivate static func read(_ input: MofuInput) -> Self? {
     guard let fields = input.object(), let tag = fields[${quote(tag)}].text() else { return nil }
     switch tag {
 ${indent(decode.join('\n'))}
-    default: fields[${quote(tag)}].issue("variant.tag"); return nil
+    default: fields[${quote(tag)}].issue("variant.tag", expected: ${quote(cases.map(c => c.name).join(', '))}); return nil
     }
 }
 
@@ -429,7 +429,7 @@ export function swift(model: NativeModel, { codecs, ordering }: BackendOptions):
       const extra = codecs ? `\n\n    public init(from decoder: any Decoder) throws {
         self = try MofuInput.decode(decoder) { $0.enumeration(Self.self) }
     }` : ''
-      return `public enum ${model.name}: String, Sendable${conformance} {
+      return `public enum ${model.name}: String, CaseIterable, Sendable${conformance} {
     case ${model.values.map(s => s === enumMember(s) ? id(s) : id(enumMember(s)) + ' = ' + quote(s)).join(', ')}${extra}
 }`
     }

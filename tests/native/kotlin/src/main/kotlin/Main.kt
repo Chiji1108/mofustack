@@ -1,6 +1,9 @@
 import dev.mofustack.generated.*
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
+import kotlinx.serialization.serializer
+import kotlin.reflect.typeOf
 
 private fun <T> run(model: KSerializer<T>, input: String): JsonObject =
     run(model) { Json.decodeFromString(model, input) }
@@ -47,7 +50,24 @@ private fun schedule(input: String): JsonObject {
     return direct
 }
 
+// Apps nest models in their own types, and libraries look serializers up by type.
+@Serializable
+private data class Envelope(val owner: MemberId, val answers: List<Answer>, val visibility: Visibility?)
+
+private inline fun <reified T> lookup(model: KSerializer<T>) {
+    check(serializer<T>() === model)
+    check(serializer(typeOf<T>()) === model)
+    check(serializer(T::class.java) === model)
+}
+
 private fun typedChecks() {
+    lookup(Profile)
+    lookup(ProfilePatch)
+    lookup(MemberId)
+    lookup(Answer)
+    lookup(Visibility)
+    val envelope = """{"owner":"10000000-0000-4000-b000-000000000001","answers":[{"kind":"none"}],"visibility":"team"}"""
+    check(Json.encodeToString(Json.decodeFromString<Envelope>(envelope)) == envelope)
     val raw = "\u0085 Aßİé🐾 \u3000"
     check(MofuText.normalize(raw, MofuText.TRIM, MofuText.ASCII_LOWER) == "aßİé🐾")
     check(MofuText.normalize("bß", MofuText.ASCII_UPPER) == "Bß")
@@ -126,6 +146,7 @@ fun main(args: Array<String>) {
             "Member" -> run(Member, line)
             "Invitation" -> run(Invitation, line)
             "Venue" -> run(Venue, line)
+            "Answer" -> run(Answer, line)
             "Schedule" -> schedule(line)
             "Session" -> run(Session, line)
             "Workshop" -> run(Workshop, line)

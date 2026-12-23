@@ -191,12 +191,14 @@ function visit(rule: Rule, input: unknown, path: Path, issues: Issue[], mode: Mo
       if (label === null) return report(issues, [...path, tag], 'not_nullable')
       if (typeof label !== 'string') return report(issues, [...path, tag], 'type.text')
       const branch = rule.cases.find(c => c.name === label)
-      if (!branch || branch.value.kind !== 'object') return report(issues, [...path, tag], 'variant.tag')
+      if (!branch || branch.value.kind !== 'object') {
+        return report(issues, [...path, tag], 'variant.tag', undefined, undefined, rule.cases.map(c => c.name).join(', '))
+      }
       return { [tag]: label, ...parseObject(branch.value, value, path, issues, mode, undefined, tag) }
     }
     case 'enum':
       if (typeof value !== 'string') return report(issues, path, 'type.text')
-      if (!rule.values.includes(value)) report(issues, path, 'enum.value')
+      if (!rule.values.includes(value)) report(issues, path, 'enum.value', undefined, undefined, rule.values.join(', '))
       return value
     case 'text': {
       if (typeof value !== 'string') return report(issues, path, 'type.text')

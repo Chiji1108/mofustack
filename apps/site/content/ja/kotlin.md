@@ -30,4 +30,4 @@ Compose の状態に `EventForm` を持たせます。`onValueChange` で `draft
 
 ## JSON を有効にする [#json]
 
-`codecs: true` の場合は `kotlinx-serialization-json` をアプリに追加します。保存済みの `JsonElement` は `Event.restore(element)` で読み取れます。生成ファイルとライブラリのバージョンを合わせて管理してください。
+`codecs: true` の場合は `kotlinx-serialization-json` をアプリに追加します。新規入力は `Json.decodeFromString(Event, text)` で読み込みます。アプリに `plugin.serialization` を適用すると、`Json.decodeFromString<Event>(text)` や、自分の `@Serializable` クラスの中でも生成モデルを使えます。保存済みの `JsonElement` は `Event.restore(element)` で読み取れます。生成ファイルとライブラリのバージョンを合わせて管理してください。

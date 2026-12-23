@@ -5,7 +5,7 @@ import Foundation
 // MARK: - Shared validation
 
 /// Only a nullable key that can also be omitted needs a third state.
-public enum MofuField<T: Sendable & Equatable>: Sendable, Equatable {
+public enum MofuField<T: Sendable & Hashable>: Sendable, Hashable {
     case missing
     case value(T)
 
@@ -81,7 +81,7 @@ fileprivate func mofuError(_ code: String, limit: Int? = nil) -> MofuValidationE
 }
 
 // @end
-public protocol MofuValidatable: Sendable, Equatable {
+public protocol MofuValidatable: Sendable, Hashable {
     func validate() -> [MofuIssue]
 }
 
@@ -196,7 +196,7 @@ fileprivate struct MofuRule<T: Sendable>: Sendable {
         // @end
     }
 
-    func presence() -> MofuRule<MofuField<T>> where T: Equatable {
+    func presence() -> MofuRule<MofuField<T>> where T: Hashable {
         let check: @Sendable (MofuField<T>) -> [MofuIssue] = { $0.supplied.map(self.check) ?? [] }
         // @if json
         return MofuRule<MofuField<T>>(check: check, read: { $0.presence(self.read) })
@@ -286,7 +286,7 @@ fileprivate enum MofuRules {
         // @end
     }
 
-    static func enumeration<T: RawRepresentable & Sendable>(_ type: T.Type) -> MofuRule<T> where T.RawValue == String {
+    static func enumeration<T: RawRepresentable & CaseIterable & Sendable>(_ type: T.Type) -> MofuRule<T> where T.RawValue == String {
         // @if json
         MofuRule(check: { _ in [] }, read: { $0.enumeration(type) })
         // @else

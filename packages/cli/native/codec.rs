@@ -61,6 +61,11 @@ impl<'a> MofuInput<'a> {
         None
     }
 
+    fn unlisted<T>(mut self, code: &'static str, expected: &'static str) -> Option<T> {
+        self.report(MofuIssue::new(code).expecting(expected));
+        None
+    }
+
     fn optional<T>(self, read: impl FnOnce(Self) -> Option<T>) -> Option<Option<T>> {
         if self.raw.is_none() {
             Some(None)

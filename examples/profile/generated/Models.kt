@@ -2,11 +2,13 @@
 package dev.mofustack.generated
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.*
 
+@Serializable(with = Profile.Companion::class)
 data class Profile(
     val name: String,
     val age: Long? = null,
@@ -117,8 +119,8 @@ data class MofuIssue(
             "text.minLength" -> if (locale == MofuLocale.JA) "{limit}文字以上で入力してください。" else "Length must be at least {limit}."
             "text.maxLength" -> if (locale == MofuLocale.JA) "{limit}文字以内で入力してください。" else "Length must be at most {limit}."
             "text.unicode" -> if (locale == MofuLocale.JA) "不正なサロゲートを取り除いてください。" else "Remove the unpaired UTF-16 surrogate."
-            "enum.value" -> if (locale == MofuLocale.JA) "選択肢から選んでください。" else "Choose one of the allowed values."
-            "variant.tag" -> if (locale == MofuLocale.JA) "有効な種類を選んでください。" else "Choose a valid type."
+            "enum.value" -> if (locale == MofuLocale.JA) "次の値から選んでください（{expected}）。" else "Choose one of the allowed values: {expected}."
+            "variant.tag" -> if (locale == MofuLocale.JA) "有効な種類を選んでください（{expected}）。" else "Choose a valid type: {expected}."
             "integer.unsafe" -> if (locale == MofuLocale.JA) "安全に表現できる範囲の整数を入力してください。" else "Expected an integer between −9007199254740991 and 9007199254740991."
             "integer.minimum" -> if (locale == MofuLocale.JA) "{limit}以上で入力してください。" else "Enter at least {limit}."
             "integer.maximum" -> if (locale == MofuLocale.JA) "{limit}以下で入力してください。" else "Enter at most {limit}."
@@ -294,8 +296,8 @@ internal class MofuInput(
     private val restoring: Boolean,
     private val discriminator: String? = null,
 ) {
-    fun issue(code: String, limit: Number? = null) {
-        issues += MofuIssue(code, path, limit)
+    fun issue(code: String, expected: String? = null) {
+        issues += MofuIssue(code, path, expected = expected)
     }
 
     private fun mismatch(code: String): Nothing? {
@@ -319,10 +321,11 @@ internal class MofuInput(
     fun <T> defaulted(value: T, read: (MofuInput) -> MofuRead<T>?): MofuRead<T>? =
         if (raw == null && !restoring) MofuRead(value) else read(this)
 
-    fun <T : Any> enumeration(lookup: (String) -> T?): MofuRead<T>? {
+    fun <T : Any> enumeration(values: List<T>, wire: (T) -> String): MofuRead<T>? {
         val s = text() ?: return null
-        val value = lookup(s.value) ?: return mismatch("enum.value")
-        return MofuRead(value)
+        values.firstOrNull { wire(it) == s.value }?.let { return MofuRead(it) }
+        issue("enum.value", values.joinToString(transform = wire))
+        return null
     }
 
     fun fields(): MofuObject? {

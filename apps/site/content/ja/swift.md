@@ -20,7 +20,7 @@ let saved = try draft.validated()
 print(saved.capacity) // 32
 ```
 
-下書きの定員は String です。SwiftUI の `TextField` には `$draft.capacity` をバインドできます。モデルは `Int64` で保持します。元のイベントの定員は12のままです。
+下書きの定員は String です。SwiftUI の `TextField` には `$draft.capacity` をバインドできます。モデルは `Int64` で保持します。元のイベントの定員は12のままです。モデルは `Hashable` なので `NavigationLink(value:)` や `Set` に渡せます。列挙型の選択肢は `allCases` で並べられます。
 
 ```bash
 swiftc -swift-version 6 generated/Models.swift main.swift -o event

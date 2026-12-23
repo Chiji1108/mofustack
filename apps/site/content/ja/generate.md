@@ -13,7 +13,7 @@ npm install -D --offline ./mofustack-cli-*.tgz
 
 ## mofu.schema.ts を作る [#model]
 
-モデルとフォームは名前を付けてエクスポートします。CLI は宣言と設定を Node.js で読み込むので、信頼できるローカルファイルを使います。ブラウザーでは宣言に必要な構文だけを読み取り、任意の JavaScript は実行しません。
+モデルとフォームは名前を付けてエクスポートします。CLI は宣言と設定を Node.js で読み込むので、信頼できるローカルファイルを使います。宣言を複数のファイルに分けた場合は、`./order` や `./order.js` と書いても `order.ts` を読み込みます。ブラウザーでは宣言に必要な構文だけを読み取り、任意の JavaScript は実行しません。
 
 ```ts
 import { form } from '@mofustack/forms'

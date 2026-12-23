@@ -622,7 +622,7 @@ public struct EventForm: MofuDraft {
 // MARK: - Shared validation
 
 /// Only a nullable key that can also be omitted needs a third state.
-public enum MofuField<T: Sendable & Equatable>: Sendable, Equatable {
+public enum MofuField<T: Sendable & Hashable>: Sendable, Hashable {
     case missing
     case value(T)
 
@@ -676,8 +676,8 @@ public struct MofuIssue: Sendable, Hashable {
         case "text.minLength": locale == .ja ? "{limit}文字以上で入力してください。" : "Length must be at least {limit}."
         case "text.maxLength": locale == .ja ? "{limit}文字以内で入力してください。" : "Length must be at most {limit}."
         case "text.unicode": locale == .ja ? "不正なサロゲートを取り除いてください。" : "Remove the unpaired UTF-16 surrogate."
-        case "enum.value": locale == .ja ? "選択肢から選んでください。" : "Choose one of the allowed values."
-        case "variant.tag": locale == .ja ? "有効な種類を選んでください。" : "Choose a valid type."
+        case "enum.value": locale == .ja ? "次の値から選んでください（{expected}）。" : "Choose one of the allowed values: {expected}."
+        case "variant.tag": locale == .ja ? "有効な種類を選んでください（{expected}）。" : "Choose a valid type: {expected}."
         case "integer.unsafe": locale == .ja ? "安全に表現できる範囲の整数を入力してください。" : "Expected an integer between −9007199254740991 and 9007199254740991."
         case "integer.minimum": locale == .ja ? "{limit}以上で入力してください。" : "Enter at least {limit}."
         case "integer.maximum": locale == .ja ? "{limit}以下で入力してください。" : "Enter at most {limit}."
@@ -730,7 +730,7 @@ fileprivate func mofuError(_ code: String, limit: Int? = nil) -> MofuValidationE
     MofuValidationError(issues: [MofuIssue(code, limit: limit.map(Double.init))])
 }
 
-public protocol MofuValidatable: Sendable, Equatable {
+public protocol MofuValidatable: Sendable, Hashable {
     func validate() -> [MofuIssue]
 }
 
@@ -816,7 +816,7 @@ fileprivate struct MofuRule<T: Sendable>: Sendable {
         return optional()
     }
 
-    func presence() -> MofuRule<MofuField<T>> where T: Equatable {
+    func presence() -> MofuRule<MofuField<T>> where T: Hashable {
         let check: @Sendable (MofuField<T>) -> [MofuIssue] = { $0.supplied.map(self.check) ?? [] }
         return MofuRule<MofuField<T>>(check: check)
     }
@@ -870,7 +870,7 @@ fileprivate enum MofuRules {
         MofuRule(check: { _ in [] })
     }
 
-    static func enumeration<T: RawRepresentable & Sendable>(_ type: T.Type) -> MofuRule<T> where T.RawValue == String {
+    static func enumeration<T: RawRepresentable & CaseIterable & Sendable>(_ type: T.Type) -> MofuRule<T> where T.RawValue == String {
         MofuRule(check: { _ in [] })
     }
 }

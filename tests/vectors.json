@@ -70,7 +70,7 @@
     {"id":"explicit false and zero","input":{"active":false,"retries":0},"output":{"visibility":"private","retries":0,"caption":"Hi 🐾","active":false}},
     {"id":"all fields supplied","input":{"visibility":"team","caption":"","retries":3,"active":false}},
     {"id":"default never replaces invalid input","input":{"visibility":null,"caption":true,"active":null,"retries":4},"issues":[{"path":["visibility"],"code":"not_nullable"},{"path":["retries"],"code":"integer.maximum","limit":3},{"path":["caption"],"code":"type.text"},{"path":["active"],"code":"not_nullable"}]},
-    {"id":"unknown enum label","input":{"visibility":"PRIVATE"},"issues":[{"path":["visibility"],"code":"enum.value"}]},
+    {"id":"unknown enum label","input":{"visibility":"PRIVATE"},"issues":[{"path":["visibility"],"code":"enum.value","expected":"private, team, public"}]},
     {"id":"enum must be text","input":{"visibility":12},"issues":[{"path":["visibility"],"code":"type.text"}]}
   ],
   "SettingsPatch": [
@@ -78,7 +78,7 @@
     {"id":"patch setting one field","input":{"visibility":"public"}},
     {"id":"patch clear without defaults","input":{"caption":null}},
     {"id":"patch saves false","input":{"active":false}},
-    {"id":"patch preserves enum constraints","input":{"visibility":"none"},"issues":[{"path":["visibility"],"code":"enum.value"}]}
+    {"id":"patch preserves enum constraints","input":{"visibility":"none"},"issues":[{"path":["visibility"],"code":"enum.value","expected":"private, team, public"}]}
   ],
   "WireCases": [
     {"id":"both Key spellings survive external decoder","input":{"apiKey":"a","apiKey":"b"},"issues":[{"path":["apiKey"],"code":"unknown_key"}]},
@@ -89,6 +89,6 @@
     {"id":"Swift keyword arguments","input":{"init":"hello","inout":false,"type":"text","class":3,"when":true,"state":null}},
     {"id":"escaped defaults and keywords","input":{},"output":{"type":"🐾 \"$value\"\n\\\u0000","class":-7,"when":null,"state":null}},
     {"id":"nullable enum and nested arrays","input":{"state":"teamLead","when":false,"nested":[null,[null,1],[]]},"output":{"type":"🐾 \"$value\"\n\\\u0000","class":-7,"when":false,"state":"teamLead","nested":[null,[null,1],[]]}},
-    {"id":"numeric path under nested array","input":{"state":"bad","nested":[[null,1],["bad"]]},"issues":[{"path":["state"],"code":"enum.value"},{"path":["nested",1,0],"code":"type.integer"}]}
+    {"id":"numeric path under nested array","input":{"state":"bad","nested":[[null,1],["bad"]]},"issues":[{"path":["state"],"code":"enum.value","expected":"newUser, teamLead, away"},{"path":["nested",1,0],"code":"type.integer"}]}
   ]
 }

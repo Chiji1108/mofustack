@@ -710,7 +710,7 @@ fn read(input: MofuInput<'_>) -> Option<Self> {
     let tag = fields.field(${quote(tag)}).text(|_| None)?;
     match tag.as_str() {
 ${indent(decode.join('\n'), 8)}
-        _ => fields.field(${quote(tag)}).mismatch("variant.tag"),
+${indent(`_ => ${chain(`fields.field(${quote(tag)})`, `.unlisted${argumentsList(['"variant.tag"', quote(cases.map(c => c.name).join(', '))])}`)},`, 8)}
     }
 }` : ''
   return `#[derive(Debug, Clone, PartialEq${codecs ? ', Serialize' : ''})]
@@ -759,7 +759,7 @@ ${indent(parse)}
         };
         match s.as_str() {
 ${indent(model.values.map(s => `${quote(s)} => Some(Self::${upperFirst(enumMember(s))}),`).join('\n'), 12)}
-            _ => input.mismatch("enum.value"),
+${indent(`_ => input.unlisted${argumentsList(['"enum.value"', quote(model.values.join(', '))])},`, 12)}
         }
     }
 }` : ''

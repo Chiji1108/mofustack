@@ -1,6 +1,6 @@
 # Mofu CLI
 
-Generate native models and validators from named TypeScript schema exports. This local preview requires Node.js 24.12 or later and an ESM project. Install the local `@mofustack/schema` archive and the `@mofustack/cli` archive as a development tool. Run the CLI on trusted inputs. It executes the configuration and schema modules.
+Generate native models and validators from named TypeScript schema exports. This local preview requires Node.js 24.12 or later. Install the local `@mofustack/schema` archive and the `@mofustack/cli` archive as a development tool. Run the CLI on trusted inputs. It executes the configuration and schema modules. They load the same way in ESM and CommonJS projects, and a relative import of `order.ts` can be written `./order` or `./order.js`.
 
 ## Try it
 

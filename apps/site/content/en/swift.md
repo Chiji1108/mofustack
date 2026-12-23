@@ -20,7 +20,7 @@ let saved = try draft.validated()
 print(saved.capacity) // 32
 ```
 
-The draft stores capacity as a String. You can bind `$draft.capacity` to a SwiftUI `TextField`. The model stores an `Int64`. The original event still has capacity 12.
+The draft stores capacity as a String. You can bind `$draft.capacity` to a SwiftUI `TextField`. The model stores an `Int64`. The original event still has capacity 12. Models are `Hashable`, so you can pass them to `NavigationLink(value:)` or put them in a `Set`. Use `allCases` to list the options of a generated enum.
 
 ```bash
 swiftc -swift-version 6 generated/Models.swift main.swift -o event

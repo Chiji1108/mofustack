@@ -30,4 +30,4 @@ Use `validate()` for the complete issue list. `Event.Fields.capacity.issuesIn(is
 
 ## Enable JSON [#json]
 
-With `codecs: true` add `kotlinx-serialization-json` to the application. Read a saved model with `Event.restore(element)` where `element` is a `JsonElement`. Keep the generated files and library versions together in your build.
+With `codecs: true` add `kotlinx-serialization-json` to the application. Read new input with `Json.decodeFromString(Event, text)`. Apply `plugin.serialization` in the application to write `Json.decodeFromString<Event>(text)` or to use generated models inside your own `@Serializable` classes. Read a saved model with `Event.restore(element)` where `element` is a `JsonElement`. Keep the generated files and library versions together in your build.

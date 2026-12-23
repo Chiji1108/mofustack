@@ -64,6 +64,9 @@ if CommandLine.arguments[1] == "TextCases" {
     precondition(a.changedFields(from: b) == ["tags"])
     precondition(Set([a.tags![0], b.tags![0]]).count == 2)
     precondition(TextCases.Fields.sock.validate("no").first?.message(.ja) == "「🐾」で始めてください。")
+    precondition(Visibility.allCases.map(\.rawValue) == ["private", "team", "public"])
+    precondition(Set([Answer.none, .boolean(AnswerBoolean(value: true)), .none]).count == 2)
+    precondition(Set([ReceiptPatch(memo: .value(nil)), ReceiptPatch(), ReceiptPatch()]).count == 2)
     let error = ExactValues.Fields.bounded.validate(Int64.max).first
     precondition(error?.message(.ja) == "9007199254740993以下で入力してください。")
     for value in [Double.nan, Double.infinity, -Double.infinity] {
@@ -148,6 +151,7 @@ while let line = readLine() {
     case "Member": response = try run(Member.self, input)
     case "Invitation": response = try run(Invitation.self, input)
     case "Venue": response = try run(Venue.self, input)
+    case "Answer": response = try run(Answer.self, input)
     case "Schedule": response = try schedule(input)
     case "Session": response = try run(Session.self, input)
     case "Workshop": response = try run(Workshop.self, input)

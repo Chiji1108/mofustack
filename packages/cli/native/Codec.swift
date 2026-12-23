@@ -108,8 +108,8 @@ fileprivate struct MofuInput {
         return result
     }
 
-    func issue(_ code: String, _ limit: Double? = nil) {
-        report(MofuIssue(code, path: path, limit: limit))
+    func issue(_ code: String, expected: String? = nil) {
+        report(MofuIssue(code, path: path, expected: expected))
     }
 
     private func mismatch<T>(_ code: String) -> T? {
@@ -151,10 +151,10 @@ fileprivate struct MofuInput {
         return nil
     }
 
-    func enumeration<T: RawRepresentable>(_ type: T.Type) -> T? where T.RawValue == String {
+    func enumeration<T: RawRepresentable & CaseIterable>(_ type: T.Type) -> T? where T.RawValue == String {
         guard let s = text() else { return nil }
         guard let value = type.init(rawValue: s), value.rawValue.utf8.elementsEqual(s.utf8) else {
-            issue("enum.value")
+            issue("enum.value", expected: type.allCases.map(\.rawValue).joined(separator: ", "))
             return nil
         }
         return value

@@ -306,6 +306,10 @@ override fun validated(extra: (${model.name}) -> List<MofuIssue>): Result<${mode
 }`
 }
 
+// The serialization plugin finds the companion through this annotation. Without the plugin, a lookup
+// by type fails with instructions instead of writing the Kotlin constant names of an enum.
+const serializable = (name: string, codecs: boolean) => codecs ? `@Serializable(with = ${name}.Companion::class)\n` : ''
+
 function codec(name: string, read: string, comparisons = '') {
   const extra = comparisons ? comparisons + '\n\n' : ''
   return `companion object : KSerializer<${name}> {
@@ -362,7 +366,7 @@ ${codec(name, read, compare)}`
 
 function variant(model: Extract<NativeModel, { kind: 'variant' }>, codecs: boolean, packageName: string) {
   const { name, cases, tag } = model
-  const taken = new Set([name, 'Companion', 'List', 'Result', 'Encoder', 'Decoder', 'KSerializer', 'JsonObject', 'JsonElement'])
+  const taken = new Set([name, 'Boolean', 'Companion', 'List', 'Result', 'Encoder', 'Decoder', 'KSerializer', 'JsonObject', 'JsonElement'])
   const types = cases.map(c => {
     let type = upperFirst(c.name)
     if (type.startsWith('Mofu')) type = 'Case' + type
@@ -388,14 +392,14 @@ function variant(model: Extract<NativeModel, { kind: 'variant' }>, codecs: boole
 val label = discriminator.text()?.value ?: return null
 return when (label) {
 ${indent(decode.join('\n'))}
-    else -> { discriminator.issue("variant.tag"); null }
+    else -> { discriminator.issue("variant.tag", ${quote(cases.map(c => c.name).join(', '))}); null }
 }`
   const extra = codecs ? `\n\nfun toJson(): JsonObject = when (this) {
 ${indent(encode.join('\n'))}
 }
 
 ${codec(name, read)}` : ''
-  return `sealed interface ${name} {
+  return `${serializable(name, codecs)}sealed interface ${name} {
 ${indent(variants.join('\n'))}
 
     fun sameValueAs(other: ${name}): Boolean = when (this) {
@@ -430,9 +434,9 @@ export function kotlin(model: NativeModel, { codecs, ordering, kotlinPackage }: 
             mofuDecode(JsonElement.serializer().deserialize(decoder), ::read)
 
         internal fun read(input: MofuInput): MofuRead<${name}>? =
-            input.enumeration { s -> entries.firstOrNull { it.wire == s } }
+            input.enumeration(entries) { it.wire }
     }` : ','
-      return `enum class ${name}(val wire: String) {\n${indent(values)}${extra}\n}`
+      return `${serializable(name, codecs)}enum class ${name}(val wire: String) {\n${indent(values)}${extra}\n}`
     }
     case 'variant': return variant(model, codecs, kotlinPackage)
     case 'brand': {
@@ -448,7 +452,7 @@ export function kotlin(model: NativeModel, { codecs, ordering, kotlinPackage }: 
 
         internal fun read(input: MofuInput): MofuRead<${name}>? =
             rule.read(input)?.let { MofuRead(${name}(it.value${normalize})) }` : ''
-      return `@JvmInline
+      return `${serializable(name, codecs)}@JvmInline
 value class ${name} private constructor(val value: String) {
     companion object${codecs ? ' : KSerializer<' + name + '>' : ''} {
         private val rule = ${rule(model.rule, codecs)}
@@ -477,7 +481,7 @@ ${indent(base.fields.map(f => {
       const companion = codecs ? wire(base, checks) : checks && `companion object {\n${indent(checks)}\n}`
       const body = [from, !form && defaults(base), fieldsFor(base, codecs, form), validation(base, form), !form && changes(base), !form && ordering && comparators(base, 'kotlin', id),
         !form && applyPatch(base), !form && companion].filter(Boolean)
-      return `data class ${name}(
+      return `${form ? '' : serializable(name, codecs)}data class ${name}(
 ${indent(params(base, form))}
 )${form ? ` : MofuDraft<${base.name}>` : ''} {
 ${indent(body.join('\n\n'))}

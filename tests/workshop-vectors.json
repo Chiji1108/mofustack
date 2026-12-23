@@ -8,8 +8,8 @@
   "Visibility": [
     { "id": "private", "input": "private" },
     { "id": "team", "input": "team" },
-    { "id": "empty", "input": "", "issues": [{ "path": [], "code": "enum.value" }] },
-    { "id": "unknown", "input": "hidden", "issues": [{ "path": [], "code": "enum.value" }] },
+    { "id": "empty", "input": "", "issues": [{ "path": [], "code": "enum.value", "expected": "private, team, public" }] },
+    { "id": "unknown", "input": "hidden", "issues": [{ "path": [], "code": "enum.value", "expected": "private, team, public" }] },
     { "id": "number", "input": 1, "issues": [{ "path": [], "code": "type.text" }] },
     { "id": "null", "input": null, "issues": [{ "path": [], "code": "not_nullable" }] }
   ],
@@ -48,7 +48,7 @@
     {"id":"tag undefined","input":{"unknown":3},"issues":[{"path":["kind"],"code":"required"}]},
     {"id":"tag null","input":{"kind":null,"unknown":3},"issues":[{"path":["kind"],"code":"not_nullable"}]},
     {"id":"tag 4","input":{"kind":4,"unknown":3},"issues":[{"path":["kind"],"code":"type.text"}]},
-    {"id":"tag new","input":{"kind":"new","unknown":3},"issues":[{"path":["kind"],"code":"variant.tag"}]},
+    {"id":"tag new","input":{"kind":"new","unknown":3},"issues":[{"path":["kind"],"code":"variant.tag","expected":"undecided, online, studio"}]},
     {"id":"wrong root","input":[],"issues":[{"path":[],"code":"type.object"}]}
   ],
   "Session": [
@@ -69,6 +69,11 @@
     {"id":"reversed dates","input":{"startsOn":"2028-03-02","endsOn":"2028-02-29"},"issues":[{"path":["endsOn"],"code":"compare.gte","other":"startsOn"}]},
     {"id":"cannot change owner or id","input":{"host":{"id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"},"id":"10000000-0000-4000-b000-000000000001"},"issues":[{"path":["host"],"code":"unknown_key"},{"path":["id"],"code":"unknown_key"}]},
     {"id":"nested children still required","input":{"sessions":[{}]},"issues":[{"path":["sessions",0,"startsAt"],"code":"required"},{"path":["sessions",0,"endsAt"],"code":"required"},{"path":["sessions",0,"speakers"],"code":"required"},{"path":["sessions",0,"venue"],"code":"required"}]}
+  ],
+  "Answer": [
+    {"id":"none","input":{"kind":"none"}},
+    {"id":"boolean","input":{"kind":"boolean","value":false}},
+    {"id":"unknown","input":{"kind":"some"},"issues":[{"path":["kind"],"code":"variant.tag","expected":"none, boolean"}]}
   ],
   "ContactMethod": [
     {"id":"reference case","input":{"method":"member","id":"10000000-0000-4000-b000-000000000001","name":"Ada","email":"host@example.org"}},

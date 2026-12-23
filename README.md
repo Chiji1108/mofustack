@@ -135,7 +135,7 @@ mofu-models = { path = "generated" }
 | `npm test` | 型推論、IDE 補完、TanStack Form、編集状態、IR、CLI のローカル導入、再生成の決定性と生成漏れ |
 | `npm run verify` | 上記と4言語のコンパイル・実行、共通の入力・値・エラー、直接編集と部分更新 |
 | `npm run test:types` | TypeScript 5.9・6.0・7.1 の NodeNext と Bundler で型推論と意図したエラーを検査 |
-| `npm run test:features` | 機能を絞った宣言の生成とコンパイル。JSON の有無も確認 |
+| `npm run test:features` | 機能を絞った宣言の生成とコンパイル。JSON の有無と、予約語などの名前も確認 |
 | `npm run verify:interop` | [独立した実験](experiments/interop/README.md)で SQLite と Protobuf を往復し、新旧2版の部分更新と未知項目の保持も検査。ORM・Sync の本体は含みません |
 | `npm run test:web`、`npm run test:swiftui`、`npm run test:compose` | 入力、エラー、取り消し、保存。[実行環境の準備](docs/editors.md) |
 | `npm run measure`、`npm run measure:native`、`npm run measure:features` | [型検査、ビルド、サイズ、実行時間](docs/measurements.md) |

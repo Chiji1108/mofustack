@@ -36,7 +36,7 @@ impl ReceiptCurrency {
             "usd" => Some(Self::Usd),
             "eur" => Some(Self::Eur),
             "jpy" => Some(Self::Jpy),
-            _ => input.mismatch("enum.value"),
+            _ => input.unlisted("enum.value", "usd, eur, jpy"),
         }
     }
 }
@@ -1434,10 +1434,13 @@ impl MofuIssue {
                 "不正なサロゲートを取り除いてください。",
             ),
             "enum.value" => (
-                "Choose one of the allowed values.",
-                "選択肢から選んでください。",
+                "Choose one of the allowed values: {expected}.",
+                "次の値から選んでください（{expected}）。",
             ),
-            "variant.tag" => ("Choose a valid type.", "有効な種類を選んでください。"),
+            "variant.tag" => (
+                "Choose a valid type: {expected}.",
+                "有効な種類を選んでください（{expected}）。",
+            ),
             "integer.unsafe" => (
                 "Expected an integer between −9007199254740991 and 9007199254740991.",
                 "安全に表現できる範囲の整数を入力してください。",
@@ -2050,6 +2053,11 @@ impl<'a> MofuInput<'a> {
             _ => code,
         };
         self.report(MofuIssue::new(code));
+        None
+    }
+
+    fn unlisted<T>(mut self, code: &'static str, expected: &'static str) -> Option<T> {
+        self.report(MofuIssue::new(code).expecting(expected));
         None
     }
 

@@ -49,7 +49,7 @@ TypeScript は `json(Profile).decode(input)` で JSON の値、`json(Profile).pa
 | [Kotlin/JVM](../examples/profile/native/Main.kt) | `Json.decodeFromString(Profile, input)` | `catch (e: MofuValidationException)` で `e.issues` |
 | [Rust](../examples/profile/native/main.rs) | `Profile::parse(&value)` に `serde_json::Value` を渡す | `Err(error)` の `error.issues` |
 
-Swift は生成ファイルをターゲットに含めます。Kotlin は生成したコンパニオンオブジェクトを `KSerializer` として渡し、[kotlinx-serialization-json](../tests/native/kotlin/build.gradle.kts) を使います。生成モデルのためのコンパイラープラグインは不要です。Rust は [生成した Cargo.toml](../examples/receipt/generated/Cargo.toml) を [パス依存](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies) に追加できます。JSON 有効時は `serde` の `derive`、`number()` があれば `serde_json` の [float_roundtrip](https://docs.rs/crate/serde_json/latest/features#float_roundtrip) も要求します。`serde_json::from_str::<Profile>` でも検証し、失敗時は Serde の文字列エラーになります。
+Swift は生成ファイルをターゲットに含めます。Kotlin は生成したコンパニオンオブジェクトを `KSerializer` として渡し、[kotlinx-serialization-json](../tests/native/kotlin/build.gradle.kts) を使います。生成モデルのためのコンパイラープラグインは不要です。アプリに [serialization プラグイン](https://kotlinlang.org/docs/serialization.html)を適用すると、`Json.decodeFromString<Profile>(input)` のように型から読む書き方や、自分の `@Serializable` クラスに生成モデルを入れる書き方も使えます。Rust は [生成した Cargo.toml](../examples/receipt/generated/Cargo.toml) を [パス依存](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies) に追加できます。JSON 有効時は `serde` の `derive`、`number()` があれば `serde_json` の [float_roundtrip](https://docs.rs/crate/serde_json/latest/features#float_roundtrip) も要求します。`serde_json::from_str::<Profile>` でも検証し、失敗時は Serde の文字列エラーになります。
 
 対象は重複キーのない UTF-8 JSON です。壊れた JSON、デコーダーが表現できない数や不正な Unicode は言語ごとのパーサーで失敗し得ます。これらは共通の検証結果を保証する範囲外です。
 
@@ -156,7 +156,7 @@ const changes = Settings.partial().parse({}) // {}
 | `text.minLength`、`text.maxLength`、`text.unicode` | スカラー数の上下限、単独サロゲート |
 | `integer.unsafe`、`integer.minimum`、`integer.maximum` | 安全整数の範囲外、指定された上下限 |
 | `number.minimum`、`number.maximum`、`array.minItems`、`array.maxItems` | 数値や配列の要素数の上下限 |
-| `enum.value`、`variant.tag` | 列挙値またはタグが未定義 |
+| `enum.value`、`variant.tag` | 列挙値またはタグが未定義。候補を `expected` に示す |
 | `format.email`、`format.url`、`format.uuid`、`format.date`、`format.time`、`format.dateTime` | 書式違反 |
 | `text.trimmed`、`text.startsWith`、`text.endsWith`、`text.includes` | 余分な空白、接頭辞・接尾辞・部分文字列の条件違反 |
 | `format.emoji`、`format.hostname`、`format.ipv4`、`format.slug`、`format.ulid`、`format.base64` | 絵文字・追加書式の違反 |
@@ -167,7 +167,7 @@ const changes = Settings.partial().parse({}) // {}
 | `json.syntax`、`codec.decode`、`codec.encode`、`codec.lossy` | TypeScript の JSON パーサーとアプリ用の双方向変換 |
 | `compare.lt`、`compare.lte`、`compare.gt`、`compare.gte`、`compare.eq`、`compare.ne` | 指定した関係を満たさない |
 
-`path` のルートは `[]`、ネストした項目は `['sessions', 0, 'speakers', 0, 'name']` のようになります。上下限違反には `limit`、大きな整数と Decimal の値の上下限には `exactLimit`（Rust は `exact_limit`）、比較には `other`、リテラルの条件には `expected` が付きます。表示文は機械判定に使いません。
+`path` のルートは `[]`、ネストした項目は `['sessions', 0, 'speakers', 0, 'name']` のようになります。上下限違反には `limit`、大きな整数と Decimal の値の上下限には `exactLimit`（Rust は `exact_limit`）、比較には `other`、リテラルの条件には `expected` が付きます。列挙値とタグの `expected` は、使える値を `draft, paid` のようにつないだ文字列です。表示文は機械判定に使いません。
 
 ```ts
 import { formatIssue } from '@mofustack/schema'
@@ -221,9 +221,9 @@ export default defineConfig({
 })
 ```
 
-- `schema` に `contract.ir.json` を指定すると宣言を実行せずに IR から生成できます。設定ファイル自体は信頼する TypeScript を使います。IR の入力と出力は別のパスにしてください。`targets: []` で IR だけを生成できます。
+- `schema` に `contract.ir.json` を指定すると宣言を実行せずに IR から生成できます。設定ファイル自体は信頼する TypeScript を使います。宣言と設定の相対 import は、拡張子を省いた `./order` やコンパイル後の名前の `./order.js` でも `order.ts` を読み込みます。アプリの `package.json` の `type` は問いません。`tsconfig.json` の `paths` の別名は解決しません。IR の入力と出力は別のパスにしてください。`targets: []` で IR だけを生成できます。
 - ランタイムの名前付き export は非 nullable のオブジェクト、列挙型、タグ付き選択肢、同名のブランド、入力定義です。共有する型の export と非公開の補助定数も使えます。型検査は `tsc` で別途行います。
-- モデル名は ASCII の PascalCase、ネイティブ生成用の項目、タグ名、列挙値は lowerCamelCase です。列挙値には `USD` のような英大文字から始まる英大文字と数字のコードも使用できます。JSON では大文字を維持し、生成する識別子は Swift の `usd`、Kotlin の `USD`、Rust の `Usd` です。`USD` と `usd` の併用など、変換後の名前が重なる場合は生成時にエラーになります。入れ子は親とフィールド名、配列では `Item` を連結します。予約済みの型名や Rust の snake_case 変換後に重複する名前はエラーになります。Swift では生成メソッドと衝突する `validate`、`validated`、`evaluate` にプロパティ参照時だけ末尾 `_` が付きます。
+- モデル名は ASCII の PascalCase、ネイティブ生成用の項目、タグ名、列挙値は lowerCamelCase です。列挙値には `USD` のような英大文字から始まる英大文字と数字のコードも使用できます。JSON では大文字を維持し、生成する識別子は Swift の `usd`、Kotlin の `USD`、Rust の `Usd` です。`USD` と `usd` の併用など、変換後の名前が重なる場合は生成時にエラーになります。入れ子は親とフィールド名、配列では `Item` を連結します。生成コードが使う `String` や `Copy` などの型名、Rust の snake_case 変換後に重複する名前はエラーになります。列挙値の `self` と `allCases`、タグの値の `self` も使えません。Swift では生成メソッドや `Hashable` と衝突する `validate`、`validated`、`evaluate`、`hashValue` にプロパティ参照時だけ末尾 `_` が付きます。
 - Rust は `models.rs` と公開不可の `Cargo.toml` を生成します。名前は既定で `mofu-models` です。複数の出力を同じワークスペースで使うときは別々の `rustCrate` 名を指定します。`rustCrate: null` でソース1ファイルに絞る場合は[必要な依存と精度設定](../tests/native/rust/Cargo.toml)を利用側に指定します。`codecs: false` の場合、生成したクレートに依存はありません。
 - `ordering: true` を指定すると、検証済みのモデルをスカラー項目で整列する関数も生成します。`codecs` とは独立です。入力定義を公開しなければ編集状態のコードは生成されません。
 - `--check` は予定ファイルと実ファイルを比較し、正常時0、古い・欠落・不要な出力で1、定義や設定の誤りで2を返します。生成器自身は検査中に書き込みません。読み込む TypeScript の副作用には注意してください。
@@ -251,6 +251,6 @@ Run mofu generate to refresh the outputs.
 
 `npm run test:types` は TypeScript 5.9.3 と 6.0.3 を `.build/ts-compat` にインストールし、プロジェクトで使う 7.1.2 と合わせて [利用側の型テスト](../tests/tsconfig.types.json) を実行します。モジュール解決は NodeNext と Bundler の両方で、推論された型とコンパイル時に拒否したい入力を検査します。
 
-`npm run test:features` は [生成機能ごとのテスト](../scripts/check-features.mjs) を起動し、モデルを絞って JSON の有無を個別にコンパイルします。`npm run verify:interop` は [別プロジェクト](../experiments/interop/README.md) の SQLite・Protobuf 往復、新旧の版の共存、Rust の浮動小数点の読み取り設定による差を確認します。
+`npm run test:features` は [生成機能ごとのテスト](../scripts/check-features.mjs) を起動し、モデルを絞って JSON の有無を個別にコンパイルします。生成コードが使う型名と各言語の予約語を宣言に使っても、コンパイルできるか、生成前にエラーになることも確かめます。`npm run verify:interop` は [別プロジェクト](../experiments/interop/README.md) の SQLite・Protobuf 往復、新旧の版の共存、Rust の浮動小数点の読み取り設定による差を確認します。
 
 検証環境は macOS arm64、Node.js 26.15.1、npm 11.21.3、TypeScript 7.1.2、Swift 6.4.4、JDK 25、Gradle 9.9.4、Kotlin/JVM 2.4.21、kotlinx.serialization 1.13.0、Rust 1.100.1 です。Node.js 24.23.0 の新規環境でも `verify`、`test:features`、`verify:interop` と [ローカルの `.tgz` からのオフライン導入](quickstart.md#use-the-local-packages) を確認しました。Profile、Workshop、Receipt の生成物は Node.js 26.15.1 とバイト単位で一致しました。画面は [専用のテスト](editors.md) で確認します。実機、他の OS、パッケージ配布環境の動作は未検証です。

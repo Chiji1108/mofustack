@@ -16,7 +16,7 @@ if (issue) {
 }
 ```
 
-An empty path points to the whole value. Each string names a field. Each number is a zero-based array index. Unknown keys follow declared fields. `limit` holds a numeric constraint. `exactLimit` holds decimal digits for a constraint that may exceed number precision.
+An empty path points to the whole value. Each string names a field. Each number is a zero-based array index. Unknown keys follow declared fields. `limit` holds a numeric constraint. `exactLimit` holds decimal digits for a constraint that may exceed number precision. `expected` lists the allowed values for an invalid enum value or tag.
 
 ## Select the message [#translate]
 

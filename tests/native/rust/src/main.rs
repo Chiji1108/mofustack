@@ -188,6 +188,7 @@ fn main() {
             "Member" => run!(Member, &line),
             "Invitation" => run!(Invitation, &line),
             "Venue" => run!(Venue, &line),
+            "Answer" => run!(Answer, &line),
             "Session" => run!(Session, &line),
             "Workshop" => run!(Workshop, &line),
             "WorkshopPatch" => run!(WorkshopPatch, &line),

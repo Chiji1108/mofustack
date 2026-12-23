@@ -1,11 +1,12 @@
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { array, boolean, object, text, ValidationError } from '@mofustack/schema'
 import { parseIR, toIR } from '@mofustack/schema/ir'
 import { targets, type Target } from './config.js'
 import { emit } from './emit/index.js'
+import { load } from './load.js'
 import { syncOutputs } from './output.js'
 
 const help = `mofu init                       Create mofu.schema.ts and mofu.config.ts
@@ -43,10 +44,6 @@ function target(name: string): Target {
   const supported = targets.find(entry => entry === name)
   if (!supported) throw new Error(`Unknown target "${name}". Choose from ${targets.join(', ')}.`)
   return supported
-}
-
-async function load(file: string): Promise<Record<string, unknown>> {
-  return import(pathToFileURL(file).href)
 }
 
 // An entry module may only re-export the declaration that failed.
