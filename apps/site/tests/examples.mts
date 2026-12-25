@@ -50,12 +50,15 @@ for (const id of ['index', 'start', 'schema', 'models', 'forms', 'generate']) {
   const declaration = sample(id, 'ts')
   const { moduleText } = declarations(declaration)
   assert.equal(declarations(moduleText).moduleText, moduleText)
-  const result = run(
-    { source: declaration, model: '', view: 'ir', codecs: false, order: false, input: '{}', lang: 'en' },
-    () => {
-      throw new Error('Unexpected template')
-    },
-  )
+  const result = run({
+    source: declaration,
+    model: '',
+    view: 'ir',
+    codecs: false,
+    order: false,
+    input: '{}',
+    lang: 'en',
+  })
   assert(result.type === 'file', 'Check Playground support for ' + id)
   snippets['download-' + id] = moduleText
 }
@@ -63,20 +66,15 @@ for (const [id, recipe] of Object.entries(recipes)) snippets['recipe-' + id] = r
 for (const key of keys) {
   const { moduleText } = declarations(samples[key].source)
   snippets['example-' + key] = moduleText
-  const source = run(
-    {
-      source: samples[key].source,
-      input: '{}',
-      lang: 'en',
-      model: '',
-      view: 'types',
-      codecs: false,
-      order: false,
-    },
-    () => {
-      throw new Error('Unexpected template')
-    },
-  )
+  const source = run({
+    source: samples[key].source,
+    input: '{}',
+    lang: 'en',
+    model: '',
+    view: 'types',
+    codecs: false,
+    order: false,
+  })
   assert(source.type === 'types')
   const result = infer(source)
   assert(result.type === 'file')
@@ -127,8 +125,6 @@ console.log(
 const bin = resolve('../../packages/cli/bin/mofu.mjs')
 runTask(process.execPath, bin, 'generate')
 runTask(process.execPath, bin, 'generate', '--check')
-const files: Record<string, string> = JSON.parse(read('src/generated/templates.json'))
-const template = (file: string) => files[file]!
 const args: RequestData = {
   source: samples.event.source,
   lang: 'en',
@@ -139,7 +135,7 @@ const args: RequestData = {
   codecs: false,
 }
 for (const view of ['swift', 'kotlin', 'rust', 'cargo', 'ir', 'json'] as const) {
-  const result = run({ ...args, view }, template)
+  const result = run({ ...args, view })
   assert(result.type === 'file', view + ' export failed')
   assert.equal(result.text, read(join(path, 'generated', result.filename)), view + ' differs from CLI')
 }
@@ -149,32 +145,27 @@ runTask(process.execPath, bin, 'generate', '--check')
 console.log('CLI files are current. All six browser outputs match byte for byte.')
 
 if (native) {
-  for (const target of ['swift', 'kotlin', 'rust']) {
-    assert.equal(sample('generate', target), sample(target, target))
-  }
-  save('main.swift', sample('swift', 'swift'))
-  runTask(
-    'swiftc',
-    '-swift-version',
-    '6',
-    '-warnings-as-errors',
-    'generated/Models.swift',
-    'main.swift',
-    '-o',
-    'event',
-  )
-  assert.equal(runTask(join(path, 'event')), '32')
+  // The guides install the libraries from the directory above the app. Here the checkout is further up.
+  const setup = (name: string, lang: string) =>
+    blocks('en', name)
+      .filter((block) => block.lang === lang)
+      .map((block) => block.code.replaceAll('"..', '"../../../..'))
+  const [manifest, swift] = setup('swift', 'swift')
+  assert.equal(sample('generate', 'swift'), swift)
+  for (const target of ['kotlin', 'rust']) assert.equal(sample('generate', target), sample(target, target))
+  save('Package.swift', manifest!)
+  save('main.swift', swift!)
+  assert.equal(runTask('swift', 'run', '--quiet'), '32')
   console.log('Swift example passed.')
   mkdirSync(join(path, 'src'))
   save('src/main.rs', sample('rust', 'rust'))
-  save(
-    'Cargo.toml',
-    '[package]\nname = "mofu-guide"\nversion = "0.0.0"\nedition = "2024"\n' + sample('rust', 'toml'),
-  )
+  const [dependencies] = setup('rust', 'toml')
+  save('Cargo.toml', '[package]\nname = "mofu-guide"\nversion = "0.0.0"\nedition = "2024"\n\n' + dependencies)
   assert.equal(runTask('cargo', 'run', '--quiet', '--offline'), '32')
   console.log('Rust example passed.')
   save('Main.kt', sample('kotlin', 'kotlin'))
-  save('settings.gradle.kts', 'rootProject.name = "mofu-guide"')
+  const [checkout, library] = setup('kotlin', 'kts')
+  save('settings.gradle.kts', 'rootProject.name = "mofu-guide"\n' + checkout)
   save(
     'build.gradle.kts',
     `plugins {
@@ -183,19 +174,19 @@ if (native) {
 }
 repositories { mavenCentral() }
 kotlin { compilerOptions.allWarningsAsErrors.set(true) }
-application { mainClass.set("MainKt") }`,
+application { mainClass.set("MainKt") }
+${library}`,
   )
   mkdirSync(join(path, 'src/main/kotlin'), { recursive: true })
   for (const source of ['generated/Models.kt', 'Main.kt'])
     save('src/main/kotlin/' + source.split('/').pop(), read(join(path, source)))
-  assert.equal(runTask('gradle', '--console=plain', '-q', 'run').split('\n').at(-1), '32')
+  assert.equal(runTask('gradle', '--offline', '--console=plain', '-q', 'run').split('\n').at(-1), '32')
   console.log('Kotlin example passed.')
 
   // The public invoice fixture exposed a restriction on uppercase wire codes.
   // Exercise all three native JSON implementations, including a defaulted code.
   const source = samples.invoice.source.replace("'JPY')", "'JPY').default('USD')")
-  const generate = (view: RequestData['view']) =>
-    run({ ...args, source, view, codecs: true, order: true }, template)
+  const generate = (view: RequestData['view']) => run({ ...args, source, view, codecs: true, order: true })
   for (const view of ['swift', 'kotlin', 'rust', 'cargo'] as const) {
     const file = generate(view)
     assert(file.type === 'file')
@@ -207,7 +198,7 @@ application { mainClass.set("MainKt") }`,
     JSON.stringify(v),
   )
   const expected = inputs.map((input) => {
-    const answer = run({ ...args, source, view: 'validate', input }, template)
+    const answer = run({ ...args, source, view: 'validate', input })
     assert(answer.type === 'result' && !answer.issues.length)
     return JSON.parse(answer.wire)
   })
@@ -222,23 +213,15 @@ application { mainClass.set("MainKt") }`,
   save(
     'main.swift',
     `import Foundation
+import MofuSchema
+
 for line in [${inputs.map((s) => '#"' + s + '"#').join(', ')}] {
     let row = try MofuJSON.decode(Invoice.self, from: Data(line.utf8))
     print(String(decoding: try JSONEncoder().encode(row), as: UTF8.self))
 }`,
   )
-  runTask(
-    'swiftc',
-    '-swift-version',
-    '6',
-    '-warnings-as-errors',
-    'generated/Models.swift',
-    'main.swift',
-    '-o',
-    'invoice',
-  )
-  compare(runTask(join(path, 'invoice')))
-  save('Cargo.toml', read(join(path, 'Cargo.toml')) + 'serde_json = "1"')
+  compare(runTask('swift', 'run', '--quiet'))
+  save('Cargo.toml', read(join(path, 'Cargo.toml')).replace('\n\n[patch', '\nserde_json = "1"\n\n[patch'))
   save(
     'src/main.rs',
     `use mofu_models::Invoice;
@@ -263,12 +246,7 @@ fun main() {
     }
 }`,
   )
-  save(
-    'build.gradle.kts',
-    read(join(path, 'build.gradle.kts')) +
-      'dependencies { implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0") }',
-  )
-  compare(runTask('gradle', '--console=plain', '-q', 'run'))
+  compare(runTask('gradle', '--offline', '--console=plain', '-q', 'run'))
   console.log(
     'Confirmed USD, EUR, JPY and default USD after native round trips with uint64, decimal and nanoseconds.',
   )

@@ -66,12 +66,11 @@ export const Quote = object({ currency: enumOf('USD', 'EUR', 'JPY').default('USD
   const kotlin = read(join(dir, 'Models.kt'))
   const rust = read(join(dir, 'models.rs'))
   assert.match(swift, /case usd = "USD", eur = "EUR", jpy = "JPY"/)
-  assert.match(swift, /QuoteCurrency\.usd/)
+  assert.match(swift, /currency: QuoteCurrency = \.usd/)
   assert.match(kotlin, /USD\("USD"\)/)
   assert.match(kotlin, /QuoteCurrency\.USD/)
-  assert.match(rust, /serde\(rename = "USD"\)/)
   assert.match(rust, /QuoteCurrency::Usd/)
-  assert.match(rust, /Self::Usd => "USD"/)
+  assert.match(rust, /Usd = "USD"/)
   const wire = JSON.parse(read(join(dir, 'Quote.schema.json'))).properties.currency
   assert.deepEqual(wire.enum, ['USD', 'EUR', 'JPY'])
   assert.equal(wire.default, 'USD')
@@ -169,8 +168,8 @@ test('check reports every changed and missing file without touching inputs, outp
   cli(0, 'generate')
   assert.deepEqual(snapshot(dir)['Cargo.toml'], original['Cargo.toml'])
   assert.match(read(join(dir, 'Models.swift')), /max: 128/)
-  assert.match(read(join(dir, 'Models.kt')), /max = 128L/)
-  assert.match(read(join(dir, 'models.rs')), /Some\(128\)/)
+  assert.match(read(join(dir, 'Models.kt')), /max = 128\)/)
+  assert.match(read(join(dir, 'models.rs')), /max\(128\)/)
   cli(0, 'generate', '--check')
 })
 
@@ -196,39 +195,38 @@ test('target changes identify obsolete files and preserve unrelated files and ed
   assert.equal(read(join(dir, 'models.rs')), 'mine')
 })
 
-test('Rust output carries precision features only where needed and respects user-managed manifests', t => {
+test('generated files name the library of their release, and Rust can leave its manifest to the user', t => {
   const { cli, schema, config, dir } = project(t)
   const manifest = join(dir, 'Cargo.toml')
-  const configure = (settings: object) => writeFileSync(config, 'export default ' + JSON.stringify({ targets: ['rust'], ...settings }))
-  configure({})
+  const configure = (settings: object) => writeFileSync(config, 'export default ' + JSON.stringify(settings))
+  const { version } = JSON.parse(read('packages/cli/package.json')) as { version: string }
   writeFileSync(schema, "import { object, text } from '@mofustack/schema'; export const Item = object({ name: text() })")
+  cli(0, 'generate')
+  for (const [file, library] of [['Models.swift', 'MofuSchema ' + version], ['Models.kt', 'dev.mofustack:mofu-schema:' + version],
+    ['models.rs', `mofu-schema = "=${version}"`]] as const) {
+    assert.equal(read(join(dir, file)).split('\n')[1], `// Needs ${library}.`)
+  }
+  configure({ targets: ['rust'] })
   cli(0, 'generate')
   assert.match(read(manifest), /name = "mofu-models"/)
   assert.match(read(manifest), /publish = false/)
-  assert.match(read(manifest), /serde_json = "1"/)
-  assert.doesNotMatch(read(manifest), /float_roundtrip/)
-  writeFileSync(schema, "import { array, object, number } from '@mofustack/schema'; export const Item = object({ readings: array(number().nullable()) })")
-  assert.match(cli(1, 'generate', '--check'), /stale +generated\/Cargo.toml/)
-  cli(0, 'generate')
-  assert.match(read(manifest), /float_roundtrip/)
-  assert.match(read(join(dir, 'models.rs')), /float_roundtrip/)
+  assert(read(manifest).includes(`mofu-schema = "=${version}"\n`))
   const before = snapshot(dir)
-  for (const rustCrate of ['owner/name', 'crate', 'serde_json', 'abc"\n[workspace]', '1abc', '', false]) {
-    configure({ rustCrate })
+  for (const rustCrate of ['owner/name', 'crate', 'mofu-schema', 'abc"\n[workspace]', '1abc', '', false]) {
+    configure({ targets: ['rust'], rustCrate })
     assert.match(cli(2, 'generate'), /rustCrate/)
     assert.deepEqual(snapshot(dir), before)
   }
-  configure({ codecs: false, rustCrate: 'sensor-values' })
+  configure({ targets: ['rust'], codecs: false, rustCrate: 'sensor-values' })
   cli(0, 'generate')
   assert.match(read(manifest), /name = "sensor-values"/)
-  assert.doesNotMatch(read(manifest), /serde|dependencies/)
-  configure({ rustCrate: null })
+  assert.match(read(manifest), /mofu-schema = \{ version = "=[\d.]+", default-features = false \}/)
+  configure({ targets: ['rust'], rustCrate: null })
   assert.match(cli(1, 'generate', '--check'), /obsolete +generated\/Cargo.toml/)
   cli(0, 'generate')
   assert(!existsSync(manifest))
-  assert.match(read(join(dir, 'models.rs')), /float_roundtrip/)
   writeFileSync(manifest, '[package]\nname = "existing"\n')
-  configure({})
+  configure({ targets: ['rust'] })
   assert.match(cli(2, 'generate'), /unrelated file.*Cargo.toml/)
   assert.equal(read(manifest), '[package]\nname = "existing"\n')
 })
@@ -243,6 +241,7 @@ test('invalid declarations and configuration fail before output with actionable 
     ['const Profile', 'const String', /conflicts with another type/],
     ['name:', '"invalid-key":', /Profile.invalid-key.*lowerCamelCase/],
     ['name:', 'fooBar: text(), fooBAR:', /snake_case/],
+    ['name:', 'mofuType:', /Rename Profile.mofuType/],
     ['name:', 'name: 3, other:', /name.*Mofu schema/],
     ['name: text()', 'name: text().email()', /mofu.schema.ts:4:.*import email.*email\(\)/i],
     ['name: text()', 'name: text({ minLength: 3 })', /mofu.schema.ts:4:.*text\(\).*chain/i],
@@ -394,7 +393,7 @@ test('a local consumer can run the guides from all three archives without ambien
   for (const demo of ['mofu.schema.ts', 'form.ts']) execFileSync(process.execPath, [demo], { cwd })
 })
 
-test('Receipt declarations keep public names, reproduce exact IR and omit unused precise value implementations', t => {
+test('Receipt declarations keep public names, reproduce exact IR and omit unused precise values', t => {
   const { cli, cwd, config, dir, schema } = project(t, true, true)
   const input = resolve('examples/receipt/generated')
   writeFileSync(schema, read('examples/receipt/mofu.schema.ts'))
@@ -435,30 +434,27 @@ test('Receipt declarations keep public names, reproduce exact IR and omit unused
   assert.deepEqual(snapshot(dir), before)
   for (const name of ['Models.swift', 'Models.kt', 'models.rs']) {
     const profile = read('examples/profile/generated/' + name)
-    assert.doesNotMatch(profile, /MofuInstant|MofuBigInteger|MofuDecimal|mofu_base64|MofuBytes|MofuAsText|bytes\.base64|OrderBy|fn by_name/)
+    assert.doesNotMatch(profile, /MofuInstant|MofuBigInteger|MofuDecimal|MofuBytes|OrderBy|fn by_name/)
   }
 })
 
-test('the exact feature selection works for nested values with optional codecs', t => {
+test('generated files hold the models alone, with or without codecs', t => {
   const { cli, schema, config, dir } = project(t)
+  writeFileSync(schema, `
+    import { array, object, instant, decimal, bytes, bigInteger, int64, email, emoji } from '@mofustack/schema'
+    const values = object({ at: instant(), price: decimal(6, 3), data: bytes(), big: bigInteger(), id: int64(), mail: email(), icon: emoji() })
+    export const Sample = object({ entries: array(values.nullable()).optional() })
+  `)
   for (const codecs of [true, false]) {
     writeFileSync(config, 'export default ' + JSON.stringify({ codecs }))
-    for (const [expr, needle] of [
-      ['instant()', 'MofuInstant'], ['decimal(6, 3)', 'MofuDecimal'], ['bytes()', 'bytes.maxLength'],
-      ['bigInteger()', 'wide.minimum'], ['int64()', 'int64.range'],
-    ] as const) {
-      writeFileSync(schema, `
-        import { array, object, instant, decimal, bytes, bigInteger, int64 } from '@mofustack/schema'
-        export const Sample = object({ entries: array(object({ value: ${expr}.nullable().optional() })) })
-      `)
-      cli(0, 'generate')
-      const files = ['Models.swift', 'Models.kt', 'models.rs'].map(n => read(join(dir, n)))
-      for (const source of files) {
-        assert(source.includes(needle), expr)
-        if (!expr.includes('instant')) assert(!source.includes('MofuInstant'))
-        if (!expr.includes('decimal')) assert(!source.includes('MofuDecimal'))
-        if (!codecs) assert.doesNotMatch(source, /serde_json|kotlinx|JSONDecoder/)
-      }
+    cli(0, 'generate')
+    for (const [name, json] of [['Models.swift', /Codable|mofuRead/], ['Models.kt', /kotlinx|MofuModelCodec|MofuReader/],
+      ['models.rs', /json|fn read/]] as const) {
+      const source = read(join(dir, name))
+      assert.equal(json.test(source), codecs, name)
+      // The rules, their messages and the table of emoji belong to the libraries.
+      assert.doesNotMatch(source, /Unicode|int64\.range|format\.email|Regex|class MofuInstant|struct MofuInstant|enum MofuField/, name)
+      assert(source.split('\n').length < 150, name)
     }
   }
 })

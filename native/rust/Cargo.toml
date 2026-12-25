@@ -1,0 +1,28 @@
+[package]
+name = "mofu-schema"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Shared types and rules for the models that Mofu generates from a TypeScript schema"
+license = "MIT AND Unicode-3.0"
+repository = "https://github.com/Chiji1108/mofustack"
+homepage = "https://mofustack.dev"
+readme = "README.md"
+keywords = ["schema", "validation", "codegen", "forms"]
+include = ["/src", "/README.md", "/LICENSE", "/UNICODE-LICENSE.txt"]
+
+[features]
+default = ["json"]
+# Read and write generated models with serde. Turn it off for output generated with codecs: false.
+json = ["dep:serde_core", "dep:serde_json"]
+
+[dependencies]
+serde_core = { version = "1.0.220", optional = true }
+# number() values must survive a round trip. serde_json rounds some of them without float_roundtrip.
+serde_json = { version = "1.0.145", optional = true, features = ["float_roundtrip"] }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[workspace]

@@ -26,7 +26,7 @@
 | ● `uint64()` | `bigint` | `UInt64` | `ULong` | `u64` | 十進文字列 | 8バイトの BLOB | uint64 |
 | ● `bigInteger()` | `bigint` | `MofuBigInteger` | `BigInteger` | `MofuBigInteger` | 十進文字列 | TEXT | string |
 | ● `number()` | `number` | `Double` | `Double` | `f64` | 有限数 | REAL | double |
-| ● `decimal(24, 2)` | `Decimal<24, 2>` | `MofuDecimal24x2` | `MofuDecimal24x2` | `MofuDecimal<24, 2>` | 固定小数文字列 | TEXT | string |
+| ● `decimal(24, 2)` | `Decimal<24, 2>` | `MofuDecimal<_24, _2>` | `MofuDecimal24x2` | `MofuDecimal<24, 2>` | 固定小数文字列 | TEXT | string |
 | ● `date()` / `time()` | `string` | `String` | `String` | `String` | 暦日 / 現地時刻 | TEXT | string |
 | △ `dateTime()` | `string` | `String` | `String` | `String` | UTC 文字列 | TEXT | string |
 | ● `instant()` | `Instant` | `MofuInstant` | `MofuInstant` | `MofuInstant` | UTC ナノ秒文字列 | TEXT | Timestamp |
@@ -49,7 +49,7 @@
 
 - `integer` は ±(2⁵³−1) までです。`1`、`1.0`、`1e0` は同じ整数です。`int32` と `uint32` はそれぞれ −2³¹…2³¹−1、0…2³²−1 の制約を付けた `integer` です。宣言上の制約を重ねても範囲は広がりません。
 - `int64` は −2⁶³…2⁶³−1、`uint64` は 0…2⁶⁴−1 です。`bigInteger` は各ランタイムと入力資源の範囲で任意精度です。JSON で受け付けるのは `0` または先頭ゼロのない十進整数の文字列です。`+`、`-0`、指数、小数点は不可です。上下限は `.min(0n)` のように指定し、IR と `issue.exactLimit` は十進文字列を使います。
-- `number` の意味は有限の IEEE 754 binary64 です。`0.1 + 0.2` と `0.3` の差は保持し、許容誤差による同値判定は行いません。正負のゼロは同値で、符号ビットを保証しません。NaN と無限大は拒否します。整数としての精度や入力文字列の桁数は保証しません。Rust の標準経路には `serde_json` の `float_roundtrip` を有効にする[生成済みのクレート](../examples/receipt/generated/Cargo.toml)を使います。[16,376件の実験](../experiments/interop/README.md#浮動小数点の読取精度)と [SQLite の浮動小数点の注意事項](https://www.sqlite.org/floatingpoint.html)も参照してください。
+- `number` の意味は有限の IEEE 754 binary64 です。`0.1 + 0.2` と `0.3` の差は保持し、許容誤差による同値判定は行いません。正負のゼロは同値で、符号ビットを保証しません。NaN と無限大は拒否します。整数としての精度や入力文字列の桁数は保証しません。Rust では [mofu-schema クレート](../native/rust/Cargo.toml)が `serde_json` の `float_roundtrip` を有効にします。[16,376件の実験](../experiments/interop/README.md#浮動小数点の読取精度)と [SQLite の浮動小数点の注意事項](https://www.sqlite.org/floatingpoint.html)も参照してください。
 - `decimal(p, s)` の `p` は1〜1000、`s` は0〜`p` です。整数部の有効桁は最大 `p−s`。任意の負号、1桁以上の整数部、任意の小数点と1桁以上の小数部を ASCII で書きます。先頭の余分なゼロと指定桁を超えるゼロを除去し、指定桁まで補います。`decimal(5, 2)` は `"1.0"` と `"001.000"` を `"1.00"`、`"-0"` を `"0.00"` にします。`"1.001"` と `"1e0"` は拒否します。`.min('0').max('999.99')` の境界も正確な文字列です。
 - TypeScript では `unscaled` で係数を `bigint` に、`fromUnscaled` で元の精度とスケールに戻せます。Swift と Rust は任意精度の符号付き十進係数を保持します。Kotlin は `BigDecimal` と `BigInteger` を利用します。生成型は検査、比較、係数の入出力を提供します。大数演算全般の実装は含みません。
 - 金額は通貨と単位の情報が必要です。[Receipt](../examples/receipt/mofu.schema.ts) は通貨を別フィールドに持ちます。通貨別の小数桁、丸めの単位、為替レートは業務側で決めます。決済時には `roundDecimal(raw, Receipt.shape.price, 'halfEven')` のように丸めと適用する制約を指定します。`roundDecimal(raw, 2, 'halfEven')` なら桁数だけを指定した中間の文字列を取得できます。
@@ -70,7 +70,7 @@
 | 利用例 | 小数の偶数丸め | 正確なミリ秒 | 過去方向へ切り捨て |
 | --- | --- | --- | --- |
 | [TS](../examples/receipt/main.ts) | `roundDecimal(raw, Receipt.shape.price, 'halfEven')` | `toDate(t).getTime()`、精度不足は RangeError | `toDate(t, { precision: 'floor' })` |
-| [Swift](../examples/receipt/native/main.swift) | `try MofuDecimal24x2.rounded(raw, .halfEven)` | `t.exactEpochMilliseconds` は `Int64?` | `t.floorEpochMilliseconds` |
+| [Swift](../examples/receipt/native/main.swift) | `try MofuDecimal<_24, _2>.rounded(raw, .halfEven)` | `t.exactEpochMilliseconds` は `Int64?` | `t.floorEpochMilliseconds` |
 | [Kotlin](../examples/receipt/native/Main.kt) | `MofuDecimal24x2.rounded(raw, MofuRounding.HALF_EVEN)` | `t.exactEpochMilliseconds` は `Long?` | `t.floorEpochMilliseconds` |
 | [Rust](../examples/receipt/native/main.rs) | `MofuDecimal::<24, 2>::rounded(raw, MofuRounding::HalfEven)?` | `t.exact_epoch_milliseconds()` は `Option<i64>` | `t.floor_epoch_milliseconds()` |
 

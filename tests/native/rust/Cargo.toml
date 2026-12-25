@@ -1,16 +1,16 @@
-[package]
-name = "mofu-schema-conformance"
+[workspace]
+members = ["json", "direct"]
+resolver = "3"
+
+[workspace.package]
 version = "0.0.0"
 edition = "2024"
 publish = false
 
-[lints.rust]
+[workspace.lints.rust]
 warnings = "deny"
 
-[dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["float_roundtrip"] }
-
-[[bin]]
-name = "profile"
-path = "../../../examples/profile/native/main.rs"
+[profile.measure]
+inherits = "release"
+opt-level = "s"
+strip = "symbols"

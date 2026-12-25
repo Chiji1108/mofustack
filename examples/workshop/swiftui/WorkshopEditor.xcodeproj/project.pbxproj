@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 60;
 	objects = {
 		AAAAAAAAAAAAAAAAAAAAAAA1 = {
 			isa = PBXProject;
@@ -24,14 +24,16 @@
 			productRefGroup = AAAAAAAAAAAAAAAAAAAAAAA5;
 			projectDirPath = "";
 			projectRoot = "";
+			packageReferences = (AAAAAAAAAAAAAAAAAAAAAA40, );
 			targets = (AAAAAAAAAAAAAAAAAAAAAAA2, AAAAAAAAAAAAAAAAAAAAAAA3, );
 		};
 		AAAAAAAAAAAAAAAAAAAAAAA2 = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA11;
-			buildPhases = (AAAAAAAAAAAAAAAAAAAAAAA6, );
+			buildPhases = (AAAAAAAAAAAAAAAAAAAAAAA6, AAAAAAAAAAAAAAAAAAAAAA43, );
 			buildRules = ();
 			dependencies = ();
+			packageProductDependencies = (AAAAAAAAAAAAAAAAAAAAAA41, );
 			name = WorkshopEditor;
 			productName = WorkshopEditor;
 			productReference = AAAAAAAAAAAAAAAAAAAAAA17;
@@ -63,6 +65,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (AAAAAAAAAAAAAAAAAAAAAA21, AAAAAAAAAAAAAAAAAAAAAA22, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA43 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (AAAAAAAAAAAAAAAAAAAAAA42, );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AAAAAAAAAAAAAAAAAAAAAAA7 = {
@@ -144,6 +152,18 @@
 		AAAAAAAAAAAAAAAAAAAAAA23 = {
 			isa = PBXBuildFile;
 			fileRef = AAAAAAAAAAAAAAAAAAAAAA16;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA40 = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../..";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA41 = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MofuSchema;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA42 = {
+			isa = PBXBuildFile;
+			productRef = AAAAAAAAAAAAAAAAAAAAAA41;
 		};
 		AAAAAAAAAAAAAAAAAAAAAA30 = {
 			isa = XCBuildConfiguration;

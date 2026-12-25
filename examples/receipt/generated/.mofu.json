@@ -1,13 +1,13 @@
 {
   "version": 1,
   "files": {
-    "Cargo.toml": "df677540a16de1f8697570cb974ea0a3a10fbaef9e70c32d3774b1345b3c1ceb",
-    "Models.kt": "f825580273b1ee6fbc3a8b65b0e2d34b343013b93137bb8a36523fa81d04a1da",
-    "Models.swift": "f0abd6b1e35264bc9cc442d24a97b28a6f99e7422bd0e3ed3e76e84f47719717",
+    "Cargo.toml": "8cc36455158fd0b5acb388bd63fe959c429d22d607dccd0ce795ef7afa553ab0",
+    "Models.kt": "c3b58a835ee00a15f66f287f43b96ce67fd8b974a22de3bb2f66b019ef268069",
+    "Models.swift": "03c7be0483aa7fb34e65a770adf340f26f4a28a8eef20d49137bea5e7c0db99e",
     "Receipt.schema.json": "4b2ce0913d84b909bc90dc47a344bd1e83ba6ccf21df24456641b7fe00c7f0eb",
     "ReceiptId.schema.json": "4baecb78bc7ea8c914a2d46829f244a424eed29c4112fd7fbf2031b3deca05d1",
     "ReceiptPatch.schema.json": "1817420d23fd9d23a9a1baa3d286a33605636436683dc183c7b73c0768bf3434",
-    "models.rs": "845d2b68368a1bf25524bc7b68e3a89eb31282eb7d1073b3874b74f9cb77ce47",
+    "models.rs": "0676b25360defe995e899b8b9bcfc8eb1b39457343cfbfb8ecbc0af7408e4220",
     "schema.ir.json": "feba76acbd4a29271cb6fbfdf259a4bfc5098c59e3d59f7f0a36a18515438299"
   }
 }

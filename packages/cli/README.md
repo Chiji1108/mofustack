@@ -25,10 +25,18 @@ export default defineConfig({
 
 `generate --check` reports missing or stale outputs without writing files. Include it in CI alongside the TypeScript type checker.
 
-Swift apps can include `Models.swift` directly. Kotlin/JVM apps use `Models.kt` with kotlinx.serialization JSON. Rust apps can use `mofu-models = { path = "generated" }` in Cargo dependencies. This private local crate configures round-trip floating point parsing when required. Set `codecs: false` for direct validation without any JSON dependencies in the generated code.
+Generated files hold your models. They use one library for each language, which your app adds once.
+
+| Target | File | Library |
+| --- | --- | --- |
+| Swift | `Models.swift` | `MofuSchema`, a Swift package |
+| Kotlin | `Models.kt` | `dev.mofustack:mofu-schema` |
+| Rust | `models.rs` and `Cargo.toml` | `mofu-schema`, already named in the generated manifest |
+
+Give the library the version of this CLI. The second line of each generated file names it. A Rust app only needs `mofu-models = { path = "generated" }` in its Cargo dependencies. Set `codecs: false` for models without JSON support.
 
 To include editor types, export the models and form declarations from one entry file and set `schema: 'mofu.forms.ts'`. The checkout includes the full configuration guide in `docs/contract.md`.
 
 ## License
 
-MIT. You may use, modify and distribute the code that `mofu generate` writes, including the helpers copied into it, under any terms and without the MIT notice. Generated files that contain the emoji table must keep their Unicode license notice.
+MIT. You may use, modify and distribute the code that `mofu generate` writes under any terms and without the MIT notice. The library that the code uses is MIT itself. Its table of emoji comes from Unicode data under the Unicode License.

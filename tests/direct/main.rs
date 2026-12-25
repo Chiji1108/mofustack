@@ -1,4 +1,4 @@
-use models::*;
+use workshop_models::*;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering};

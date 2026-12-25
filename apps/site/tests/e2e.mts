@@ -4,7 +4,7 @@ import { base, launch, engine, openPage, checkWidth } from './browser.mts'
 import { samples } from '../src/play/catalog.ts'
 import { run } from '../src/play/engine.ts'
 import { declarations } from '../src/play/declarations.ts'
-import templates from '../src/generated/templates.json' with { type: 'json' }
+import snapshot from '../src/generated/snapshot.json' with { type: 'json' }
 
 const browser = await launch()
 const errors: string[] = []
@@ -114,7 +114,7 @@ try {
       await text('.destination', 'data class Profile')
       await copy('.destination .copy', 'val birthday: String?')
       if (clipboard)
-        assert((await p.evaluate(() => navigator.clipboard.readText())).includes('object MofuRules'))
+        assert((await p.evaluate(() => navigator.clipboard.readText())).includes('MofuRules.emoji()'))
       await loc('.destination .switches button:nth-child(2)').press('ArrowRight')
       await text('.destination', 'pub struct Profile')
       await click('.destination .switches button:last-child')
@@ -213,7 +213,7 @@ try {
       await text('.quick-fields div:nth-child(2)', '32')
       await open(home + '/benchmarks')
       await click('.plot .switches button:nth-child(2)')
-      await text('.plot tbody tr:first-child .amount-col', '37')
+      await text('.plot tbody tr:first-child .amount-col', String(snapshot.profile[0]!.check))
       await open(home + '/examples')
       await follow('.example:first-child', home + '/playground?example=profile&view=validate')
       stage = 'validation'
@@ -241,7 +241,7 @@ try {
       }
       await output(2, 'amount: Decimal<24, 2>')
       await text('.output-column', 'id: bigint')
-      await output(3, 'public struct Invoice')
+      await output(3, 'public nonisolated struct Invoice')
       await output(4, 'InvoiceCurrency')
       await output(5, 'InvoiceCurrency')
       await loc('.file-tools select').selectOption('cargo')
@@ -249,7 +249,7 @@ try {
       await output(6, '"$schema"')
       await output(7, '"version": 3')
       await loc('.sample-pick select').selectOption('profile')
-      await output(3, 'public struct Profile')
+      await output(3, 'public nonisolated struct Profile')
       await click('.file-tools .icon-btn:first-child')
       await loc('.output-column .cm-lineWrapping').waitFor()
       await copy('.file-tools .copy', 'public var birthday: String?')
@@ -260,18 +260,15 @@ try {
         ])
         assert.equal(download.suggestedFilename(), 'Models.swift')
         const code = readFileSync(await download.path(), 'utf8')
-        const local = run(
-          {
-            source: samples.profile.source,
-            model: '',
-            view: 'swift',
-            lang: 'en',
-            input: '{}',
-            codecs: false,
-            order: false,
-          },
-          (f) => (templates as Record<string, string>)[f]!,
-        )
+        const local = run({
+          source: samples.profile.source,
+          model: '',
+          view: 'swift',
+          lang: 'en',
+          input: '{}',
+          codecs: false,
+          order: false,
+        })
         assert(local.type === 'file')
         assert.equal(code, local.text)
       }

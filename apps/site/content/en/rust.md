@@ -4,11 +4,14 @@ Use the generated crate, borrow a field for validation, then consume the draft t
 
 ## Add a path dependency [#setup]
 
-Generate [Event and EventForm](/docs/generate#model). In a Rust 2024 package, add this dependency relative to your Cargo.toml.
+Generate [Event and EventForm](/docs/generate#model). In a package for Rust 1.88 or later, add this dependency relative to your Cargo.toml. The generated crate depends on `mofu-schema`. The patch names the source checkout, because that crate is unpublished.
 
 ```toml
 [dependencies]
 mofu-models = { path = "generated" }
+
+[patch.crates-io]
+mofu-schema = { path = "../native/rust" }
 ```
 
 ## Edit and validate [#edit]
@@ -36,8 +39,8 @@ Save this file as `src/main.rs` and run `cargo run`. If saving fails and you nee
 
 ## Read an issue [#issues]
 
-Inspect `error.issues` on validation failure. Use `Event::CAPACITY.issues_in(&error.issues)` to read errors for the capacity field. The paths and codes match the [TypeScript errors](/docs/errors).
+The generated crate also exports shared types such as `MofuIssue`. Inspect `error.issues` on validation failure. Use `Event::CAPACITY.issues_in(&error.issues)` to read errors for the capacity field. The paths and codes match the [TypeScript errors](/docs/errors).
 
 ## Keep the generated Cargo settings [#json]
 
-`codecs: false` needs no Serde dependency. With JSON enabled and a `number()` field, the generated crate requests `serde_json` with `float_roundtrip`. This matters for [binary64 values](/benchmarks#precision). Use `Event::restore(&value)` for a complete stored model.
+`codecs: false` needs no Serde dependency. With JSON enabled, `mofu-schema` requests `serde_json` with `float_roundtrip`. This matters for [binary64 values](/benchmarks#precision). Use `Event::restore(&value)` for a complete stored model.

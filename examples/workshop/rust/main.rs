@@ -1,8 +1,5 @@
-#[path = "../generated/models.rs"]
-pub mod models;
-
-use models::{Event, EventForm, MofuLocale};
 use std::{env, process::ExitCode};
+use workshop_models::{Event, EventForm, MofuLocale};
 
 fn main() -> ExitCode {
     let saved = Event {

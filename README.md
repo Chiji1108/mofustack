@@ -78,7 +78,7 @@ npm run demo:receipt    # 正確な値、JSON、変更検知
 npm run demo:reactions  # 絵文字1個、文字列の検証と変換
 npm run demo:workshop   # 入力、保存、部分更新
 npm run generate        # Profile、Workshop、Receipt の生成
-npm run check           # 生成漏れ、差分、絵文字データの検査
+npm run check           # 生成漏れ、差分、絵文字データ、ライブラリの版の検査
 ```
 
 - [Profile](examples/profile/mofu.schema.ts) は最小の宣言と [Swift](examples/profile/native/main.swift)・[Kotlin](examples/profile/native/Main.kt)・[Rust](examples/profile/native/main.rs) の JSON 入出力例です。
@@ -121,12 +121,15 @@ npm exec --offline -- mofu generate
 npm exec --offline -- mofu generate --check
 ```
 
-Rust は生成フォルダを Cargo のローカル依存として指定できます。`number()` の JSON 往復に必要な設定も[生成したマニフェスト](examples/receipt/generated/Cargo.toml)に含めます。`codecs: false` なら Serde も不要です。
+生成ファイルに入るのは宣言したモデルだけです。`MofuIssue` や `email()` の検査のような共通部分は、[言語ごとに1つのライブラリ](native/README.md)にまとめています。生成に使った CLI と同じバージョンを、アプリに一度だけ追加します。
 
-```toml
-[dependencies]
-mofu-models = { path = "generated" }
-```
+| 言語 | 追加するもの |
+| --- | --- |
+| Swift | このリポジトリのパッケージにある `MofuSchema` |
+| Kotlin | `dev.mofustack:mofu-schema` |
+| Rust | 生成フォルダのクレート。`mofu-schema` はそのクレートの依存に入っています |
+
+[言語ごとの書き方](docs/quickstart.md#use-native-types-directly)も参照してください。
 
 ## 検証する
 
@@ -144,6 +147,6 @@ mofu-models = { path = "generated" }
 
 ## ライセンス
 
-[MIT](LICENSE) です。`mofu generate` と Playground が出力したコードは、同梱される補助コードも含めて、MIT の著作権表示を付けずに自由な条件で利用、変更、配布できます。
+[MIT](LICENSE) です。`mofu generate` と Playground が出力したコードは、MIT の著作権表示を付けずに自由な条件で利用、変更、配布できます。生成コードが使う[各言語のライブラリ](native/README.md)は MIT です。アプリに組み込んで配布するときは、ほかの MIT ライブラリと同じように著作権表示を残してください。
 
-絵文字の照合表は [Unicode License v3](packages/schema/UNICODE-LICENSE.txt) のデータから作っています。`emoji()` を使った生成ファイルに入る Unicode の表示は残してください。
+絵文字の照合表は [Unicode License v3](packages/schema/UNICODE-LICENSE.txt) のデータから作っています。表は `@mofustack/schema` と各言語のライブラリに入っています。

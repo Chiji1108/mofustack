@@ -4,11 +4,14 @@
 
 ## ローカル依存を追加する [#setup]
 
-[Event と EventForm](/docs/generate#model) を生成します。Rust 2024 のパッケージで Cargo.toml からの相対パスを指定します。
+[Event と EventForm](/docs/generate#model) を生成します。Rust 1.88 以降のパッケージで Cargo.toml からの相対パスを指定します。生成したクレートは `mofu-schema` に依存します。未公開なので、`patch` でソースの場所を伝えます。
 
 ```toml
 [dependencies]
 mofu-models = { path = "generated" }
+
+[patch.crates-io]
+mofu-schema = { path = "../native/rust" }
 ```
 
 ## 編集して検証する [#edit]
@@ -36,8 +39,8 @@ fn main() -> Result<(), MofuValidationError> {
 
 ## エラーを読む [#issues]
 
-検証失敗時には `error.issues` を確認します。定員のエラーは `Event::CAPACITY.issues_in(&error.issues)` で取得できます。パスとコードは [TypeScript のエラー](/docs/errors)と共通です。
+`MofuIssue` のような共通の型は、生成したクレートからも読み込めます。検証失敗時には `error.issues` を確認します。定員のエラーは `Event::CAPACITY.issues_in(&error.issues)` で取得できます。パスとコードは [TypeScript のエラー](/docs/errors)と共通です。
 
 ## 生成した Cargo 設定を使う [#json]
 
-`codecs: false` なら Serde への依存はありません。JSON が有効で `number()` がある場合、生成したクレートは `serde_json` に `float_roundtrip` を指定します。[倍精度数の往復](/benchmarks#precision)に必要な設定です。保存済みモデルには `Event::restore(&value)` を使います。
+`codecs: false` なら Serde への依存はありません。JSON が有効な場合は `mofu-schema` が `serde_json` に `float_roundtrip` を指定します。[倍精度数の往復](/benchmarks#precision)に必要な設定です。保存済みモデルには `Event::restore(&value)` を使います。

@@ -41,7 +41,7 @@ const form = new FormApi({
 
 TypeScript は `json(Profile).decode(input)` で JSON の値、`json(Profile).parse(body)` で文書を読みます。送信時も `encode` と `stringify` が出力を再検査します。大きな数、バイナリと正確な時点の [JSON 表現](types.md#型対応表) はモデルの型と異なる場合があります。
 
-ネイティブは `codecs: true` が既定です。デコード時の値検証とモデルの直接検証は同じ制約を使います。`codecs: false` では JSON 関連の依存とコードを省きます。どちらも他言語の VM や外部サービスを呼びません。
+ネイティブは `codecs: true` が既定です。デコード時の値検証とモデルの直接検証は同じ制約を使います。`codecs: false` では生成ファイルから JSON の読み書きを省きます。Rust では Serde への依存もなくなります。Kotlin のライブラリは設定によらず kotlinx-serialization-json に依存します。どちらも他言語の VM や外部サービスを呼びません。
 
 | ネイティブ環境 | デコード | 構造化エラー |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ TypeScript は `json(Profile).decode(input)` で JSON の値、`json(Profile).pa
 | [Kotlin/JVM](../examples/profile/native/Main.kt) | `Json.decodeFromString(Profile, input)` | `catch (e: MofuValidationException)` で `e.issues` |
 | [Rust](../examples/profile/native/main.rs) | `Profile::parse(&value)` に `serde_json::Value` を渡す | `Err(error)` の `error.issues` |
 
-Swift は生成ファイルをターゲットに含めます。Kotlin は生成したコンパニオンオブジェクトを `KSerializer` として渡し、[kotlinx-serialization-json](../tests/native/kotlin/build.gradle.kts) を使います。生成モデルのためのコンパイラープラグインは不要です。アプリに [serialization プラグイン](https://kotlinlang.org/docs/serialization.html)を適用すると、`Json.decodeFromString<Profile>(input)` のように型から読む書き方や、自分の `@Serializable` クラスに生成モデルを入れる書き方も使えます。Rust は [生成した Cargo.toml](../examples/receipt/generated/Cargo.toml) を [パス依存](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies) に追加できます。JSON 有効時は `serde` の `derive`、`number()` があれば `serde_json` の [float_roundtrip](https://docs.rs/crate/serde_json/latest/features#float_roundtrip) も要求します。`serde_json::from_str::<Profile>` でも検証し、失敗時は Serde の文字列エラーになります。
+生成ファイルは [言語ごとのライブラリ](../native/README.md) を読み込みます。[追加の手順](quickstart.md#use-native-types-directly)は導入例にあります。Kotlin は生成したコンパニオンオブジェクトを `KSerializer` として渡します。kotlinx-serialization-json はライブラリと一緒に入ります。生成モデルのためのコンパイラープラグインは不要です。アプリに [serialization プラグイン](https://kotlinlang.org/docs/serialization.html)を適用すると、`Json.decodeFromString<Profile>(input)` のように型から読む書き方や、自分の `@Serializable` クラスに生成モデルを入れる書き方も使えます。Rust は [生成した Cargo.toml](../examples/receipt/generated/Cargo.toml) を [パス依存](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies) に追加できます。`mofu-schema` クレートは JSON 有効時に `serde_json` の [float_roundtrip](https://docs.rs/crate/serde_json/latest/features#float_roundtrip) を要求します。`serde_json::from_str::<Profile>` でも検証し、失敗時は Serde の文字列エラーになります。
 
 対象は重複キーのない UTF-8 JSON です。壊れた JSON、デコーダーが表現できない数や不正な Unicode は言語ごとのパーサーで失敗し得ます。これらは共通の検証結果を保証する範囲外です。
 
@@ -223,8 +223,9 @@ export default defineConfig({
 
 - `schema` に `contract.ir.json` を指定すると宣言を実行せずに IR から生成できます。設定ファイル自体は信頼する TypeScript を使います。宣言と設定の相対 import は、拡張子を省いた `./order` やコンパイル後の名前の `./order.js` でも `order.ts` を読み込みます。アプリの `package.json` の `type` は問いません。`tsconfig.json` の `paths` の別名は解決しません。IR の入力と出力は別のパスにしてください。`targets: []` で IR だけを生成できます。
 - ランタイムの名前付き export は非 nullable のオブジェクト、列挙型、タグ付き選択肢、同名のブランド、入力定義です。共有する型の export と非公開の補助定数も使えます。型検査は `tsc` で別途行います。
-- モデル名は ASCII の PascalCase、ネイティブ生成用の項目、タグ名、列挙値は lowerCamelCase です。列挙値には `USD` のような英大文字から始まる英大文字と数字のコードも使用できます。JSON では大文字を維持し、生成する識別子は Swift の `usd`、Kotlin の `USD`、Rust の `Usd` です。`USD` と `usd` の併用など、変換後の名前が重なる場合は生成時にエラーになります。入れ子は親とフィールド名、配列では `Item` を連結します。生成コードが使う `String` や `Copy` などの型名、Rust の snake_case 変換後に重複する名前はエラーになります。列挙値の `self` と `allCases`、タグの値の `self` も使えません。Swift では生成メソッドや `Hashable` と衝突する `validate`、`validated`、`evaluate`、`hashValue` にプロパティ参照時だけ末尾 `_` が付きます。
-- Rust は `models.rs` と公開不可の `Cargo.toml` を生成します。名前は既定で `mofu-models` です。複数の出力を同じワークスペースで使うときは別々の `rustCrate` 名を指定します。`rustCrate: null` でソース1ファイルに絞る場合は[必要な依存と精度設定](../tests/native/rust/Cargo.toml)を利用側に指定します。`codecs: false` の場合、生成したクレートに依存はありません。
+- モデル名は ASCII の PascalCase、ネイティブ生成用の項目、タグ名、列挙値は lowerCamelCase です。列挙値には `USD` のような英大文字から始まる英大文字と数字のコードも使用できます。JSON では大文字を維持し、生成する識別子は Swift の `usd`、Kotlin の `USD`、Rust の `Usd` です。`USD` と `usd` の併用など、変換後の名前が重なる場合は生成時にエラーになります。入れ子は親とフィールド名、配列では `Item` を連結します。生成コードが使う `String` や `Copy` などの型名、Rust の snake_case 変換後に重複する名前はエラーになります。列挙値の `self` と `allCases`、タグの値の `self`、`mofuType` のように `mofu` に大文字が続くフィールド名も使えません。Swift では生成メソッドや `Hashable` と衝突する `validate`、`validated`、`hashValue` にプロパティ参照時だけ末尾 `_` が付きます。
+- Rust は `models.rs` と公開不可の `Cargo.toml` を生成します。名前は既定で `mofu-models` です。複数の出力を同じワークスペースで使うときは別々の `rustCrate` 名を指定します。依存は CLI と同じ版の `mofu-schema` だけです。`rustCrate: null` でソース1ファイルに絞る場合は、[生成する Cargo.toml と同じ依存](../examples/receipt/generated/Cargo.toml)を利用側に書きます。`codecs: false` では `default-features = false` を指定し、Serde を外します。
+- 出力を複数に分けても共通の型は1つです。Swift ではモジュール、Kotlin では `kotlinPackage` を出力ごとに分けます。同じ Swift モジュールに入れる場合はファイル名が重ならないようにします。
 - `ordering: true` を指定すると、検証済みのモデルをスカラー項目で整列する関数も生成します。`codecs` とは独立です。入力定義を公開しなければ編集状態のコードは生成されません。
 - `--check` は予定ファイルと実ファイルを比較し、正常時0、古い・欠落・不要な出力で1、定義や設定の誤りで2を返します。生成器自身は検査中に書き込みません。読み込む TypeScript の副作用には注意してください。
 - `.mofu.json` は出力一覧とハッシュを持つ管理用ファイルで、文書形式のバージョンは1です。通常の生成では変更のある出力だけを置き換えます。管理外のファイルと衝突した場合や、削除予定の出力にローカル編集がある場合は停止します。現役の生成ファイルを手で編集すると再生成で上書きされます。
@@ -246,11 +247,12 @@ Run mofu generate to refresh the outputs.
 
 - [基本](../tests/vectors.json) 80件、[複合モデル](../tests/workshop-vectors.json) 149件、[フォーム](../tests/form-vectors.json) 54件に加え、[正確な値](../tests/values/vectors.json) 136件、[文字列](../tests/text-vectors.json) 158件、[絵文字](../tests/unicode/cases.ts) 10,540件の計11,117件に、独立に用意した期待値を使います。成功時は検証後の値、失敗時はパス、コード、制約値、比較相手、リテラル、順序を照合します。フォームでの JSON はテストデータの受け渡し専用です。`Schedule` は同名の日付欄を親と子で使い、直接構築した値の違反とデコード時の違反が同じになることを照合します。
 - [追加の組み合わせ](../tests/vectors.ts) は TypeScript を比較基準とし、Profile の2,530通り、書式の3,833通り、正確な値の2,915通りをネイティブ側と照合します。入力順が異なる JSON オブジェクトは同じとみなします。金額の丸めと時点のミリ秒変換には [独立した整数計算](../tests/values/conversions.ts) で求めた258件を使います。さらに [binary64 の各指数](../tests/values/binary64.ts) の16,376件を `ReceiptPatch` で往復し、合計で各言語37,029件を処理します。
-- [直接操作](../tests/direct) は通常の構築、入力の修正、フィールドのエラー取得、独自検査、ID、ネストしたエラー、明示 null、マージ後の失敗も検査します。Swift と Kotlin はコーデック有無の双方で実行します。Rust は外部依存のないバイナリと Serde 付きバイナリを別々に検査します。
+- [直接操作](../tests/direct) は通常の構築、入力の修正、フィールドのエラー取得、独自検査、ID、ネストしたエラー、明示 null、マージ後の失敗も検査します。Swift と Kotlin はコーデック有無の双方で実行します。Rust は Serde を含まないバイナリと Serde 付きバイナリを別々に検査します。
+- [2つの出力を使うアプリ](../tests/two-outputs)で、別々に生成したモデルのエラーを同じ `MofuIssue` として扱えることを確認します。
 - [ID の型違い](../tests/compile-fail) を含むコードを Swift、Kotlin、Rust でコンパイルし、意図した型エラーで拒否されることを確認します。[TypeScript](../tests/workshop-types.ts) は `@ts-expect-error` で同じ間違いを検査します。
 
 `npm run test:types` は TypeScript 5.9.3 と 6.0.3 を `.build/ts-compat` にインストールし、プロジェクトで使う 7.1.2 と合わせて [利用側の型テスト](../tests/tsconfig.types.json) を実行します。モジュール解決は NodeNext と Bundler の両方で、推論された型とコンパイル時に拒否したい入力を検査します。
 
 `npm run test:features` は [生成機能ごとのテスト](../scripts/check-features.mjs) を起動し、モデルを絞って JSON の有無を個別にコンパイルします。生成コードが使う型名と各言語の予約語を宣言に使っても、コンパイルできるか、生成前にエラーになることも確かめます。`npm run verify:interop` は [別プロジェクト](../experiments/interop/README.md) の SQLite・Protobuf 往復、新旧の版の共存、Rust の浮動小数点の読み取り設定による差を確認します。
 
-検証環境は macOS arm64、Node.js 26.15.1、npm 11.21.3、TypeScript 7.1.2、Swift 6.4.4、JDK 25、Gradle 9.9.4、Kotlin/JVM 2.4.21、kotlinx.serialization 1.13.0、Rust 1.100.1 です。Node.js 24.23.0 の新規環境でも `verify`、`test:features`、`verify:interop` と [ローカルの `.tgz` からのオフライン導入](quickstart.md#use-the-local-packages) を確認しました。Profile、Workshop、Receipt の生成物は Node.js 26.15.1 とバイト単位で一致しました。画面は [専用のテスト](editors.md) で確認します。実機、他の OS、パッケージ配布環境の動作は未検証です。
+検証環境は macOS arm64、Node.js 26.15.1、npm 11.21.3、TypeScript 7.1.2、Swift 6.4.4、JDK 25、Gradle 9.9.4、Kotlin/JVM 2.4.21、kotlinx.serialization 1.13.0、Rust 1.99.1 です。ライブラリは Kotlin 2.3.20 と Rust 1.100.1 からも使えることを確認しました。[ライブラリの表](../native/README.md)にある Swift 6.1 と Rust 1.88 は言語機能から決めた下限で、その版での実行は未確認です。Node.js 24.23.0 では [ローカルの `.tgz` からのオフライン導入](quickstart.md#use-the-local-packages)と CLI のテストを実行し、Profile、Workshop、Receipt の生成物が Node.js 26.15.1 とバイト単位で一致することを確認しました。画面は [専用のテスト](editors.md) で確認します。実機、他の OS、パッケージ配布環境の動作は未検証です。

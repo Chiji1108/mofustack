@@ -72,8 +72,10 @@ type Profile = Infer<typeof Profile>
 
 1. [スキーマ](../packages/schema/src/schema.ts) が不変の値規則を作り、[TypeScript の検証器](../packages/schema/src/validate.ts) がその規則を読みます。コアは Node.js、CLI、DB、ネットワーク、UI をインポートしません。
 2. [IR の変換と検査](../packages/schema/src/ir.ts) が名前付き export にモデル名を付けます。`parseIR` にデコード済み JSON を渡す経路もあります。キー順を正規化してから、未対応の契約を検出します。
-3. [共通の型変換](../packages/cli/src/emit/model.ts) で入れ子に名前を付け、省略と null の組み合わせを各言語に渡します。[出力先の一覧](../packages/cli/src/emit/index.ts) と言語ごとの生成関数を分けています。生成物にはローカル実行用の短いヘルパーを同梱し、他言語の VM やサービスを必要としません。
+3. [共通の型変換](../packages/cli/src/emit/model.ts) で入れ子に名前を付け、省略と null の組み合わせを各言語に渡します。[出力先の一覧](../packages/cli/src/emit/index.ts) と言語ごとの生成関数を分けています。生成物に書くのはフィールドの一覧と規則だけです。検査、エラー、JSON の読み書き、編集状態は[言語ごとのライブラリ](../native/README.md)が受け持ちます。他言語の VM やサービスは必要としません。
 4. [ファイルの比較と更新](../packages/cli/src/output.ts) は宣言や言語の意味に依存しません。[CLI テスト](../tests/cli.test.ts) でインストール直後、2回目の生成、手で古くした場合、ターゲットを外した場合を確認します。
+
+共通部分を生成ファイルに同梱する案も試しました。依存は増えず、1ファイルで完結します。一方で、2つの出力を同じ Swift モジュールに入れると `MofuIssue` などの名前が衝突し、Kotlin と Rust では出力ごとに別の型になります。モデルを1つ足すたびに、レビューする差分にも共通部分の変更が混ざります。ライブラリに分けた場合の代償は、アプリの依存が1つ増えることと、CLI と版を揃える必要があることです。生成ファイルの2行目に必要な版を書き、Rust のマニフェストはその版だけを受け付けます。
 
 IR の `version` は文書形式と検証規則の識別子です。生成ファイルの差は実バイトで検出するので、生成器の更新だけで内容が変わった場合も検出できます。将来の ORM や Sync はこの IR を参照し、保存先・更新権限・競合解決などの追加情報をそれぞれの層に持つ想定です。現時点では Schema と任意の Forms が利用できます。SQL と Protobuf への投影は [独立した実験](../experiments/interop/README.md) に閉じています。
 
@@ -117,6 +119,6 @@ IR の `version` は文書形式と検証規則の識別子です。生成ファ
 
 ## 規則と生成先の追加
 
-新しい共有制約は、実際の宣言、正常値、境界値、不正値、エラーのパスとコードを先に決めます。次に [規則](../packages/schema/src/rules.ts)、[検証器](../packages/schema/src/validate.ts)、[IR 読み取り](../packages/schema/src/ir.ts)、[JSON Schema 投影](../packages/schema/src/json-schema.ts)、[メッセージ](../packages/schema/src/messages.ts) を更新します。各ネイティブ言語は直接検証とデコードで同じ検査関数を使います。既存文書の意味が変わるときは IR のバージョンを上げ、古い生成器が未知の条件を無視してしまうことを防ぎます。
+新しい共有制約は、実際の宣言、正常値、境界値、不正値、エラーのパスとコードを先に決めます。次に [規則](../packages/schema/src/rules.ts)、[検証器](../packages/schema/src/validate.ts)、[IR 読み取り](../packages/schema/src/ir.ts)、[JSON Schema 投影](../packages/schema/src/json-schema.ts)、[メッセージ](../packages/schema/src/messages.ts) を更新します。各ネイティブ言語の[ライブラリ](../native/README.md)は直接検証とデコードで同じ検査関数を使います。表示文と絵文字表は `npm run generate:native` で TypeScript 側から写します。既存文書の意味が変わるときは IR のバージョンを上げ、古い生成器が未知の条件を無視してしまうことを防ぎます。
 
-新しい生成先は [共通のモデル](../packages/cli/src/emit/model.ts) を受け取る変換関数、必要な [ネイティブコード](../packages/cli/native)、[対象名](../packages/cli/src/config.ts)、[出力の登録](../packages/cli/src/emit/index.ts)、[出力ファイルの管理](../packages/cli/src/output.ts) と実行テストを追加します。現時点で外部プラグイン API は固定していません。
+新しい生成先は [共通のモデル](../packages/cli/src/emit/model.ts) を受け取る変換関数、検査や JSON の読み書きを持つ [ライブラリ](../native/README.md)、[対象名](../packages/cli/src/config.ts)、[出力の登録](../packages/cli/src/emit/index.ts)、[出力ファイルの管理](../packages/cli/src/output.ts) と実行テストを追加します。現時点で外部プラグイン API は固定していません。

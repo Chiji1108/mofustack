@@ -1,8 +1,5 @@
-#[path = "../../examples/workshop/generated/models.rs"]
-pub mod models;
-
-use models::{Event, EventForm, MofuValidationError};
 use std::{hint::black_box, time::Instant};
+use workshop_models::{Event, EventForm, MofuValidationError};
 
 fn measure(issues_per_pair: usize, run: impl Fn(usize) -> Result<(), MofuValidationError>) -> u128 {
     let n = 20_000;

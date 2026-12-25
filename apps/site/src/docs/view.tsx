@@ -101,6 +101,7 @@ const titles: Record<string, string> = {
   kotlin: 'Kotlin',
   json: 'JSON',
   toml: 'Cargo.toml',
+  kts: 'Gradle',
 }
 
 export function Source({ panes }: { panes: CodeSample[] }) {

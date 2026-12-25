@@ -5,11 +5,9 @@ import { declarations } from '../src/play/declarations.ts'
 import { run, type RequestData, type View } from '../src/play/engine.ts'
 import { infer } from '../src/play/inference.ts'
 import { limits } from '../src/play/syntax.ts'
-import templates from '../src/generated/templates.json' with { type: 'json' }
 
-const read = (name: string) => (templates as Record<string, string>)[name]!
 function check(source: string, view: View = 'validate', data: Partial<RequestData> = {}) {
-  return run({ source, view, lang: 'en', input: '{}', model: '', codecs: false, order: false, ...data }, read)
+  return run({ source, view, lang: 'en', input: '{}', model: '', codecs: false, order: false, ...data })
 }
 function typeOf(source: string) {
   const ans = check(source, 'types')

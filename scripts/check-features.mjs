@@ -1,12 +1,14 @@
 // Compile small independent outputs, where missing or unneeded support is easier to miss than in a full fixture.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { array, base64, bigInteger, hostname, slug, ulid, boolean, bytes, date, dateTime, decimal, email, emoji, enumOf, instant, int64, ipv4, url,
   integer, number, object, text, time, uint64, uuid, variant, DefinitionError } from '@mofustack/schema'
 import { form } from '@mofustack/forms'
 import { toIR } from '@mofustack/schema/ir'
 import { emit } from '../packages/cli/dist/emit/index.js'
+import { buildSwiftPackage } from './swift.mjs'
 
 const scalars = {
   cropped: text().trimmed().startsWith('@').includes('🐾').endsWith('!'), channel: slug(),
@@ -21,7 +23,10 @@ const initialValues = {
   money: '0', fraction: '0.' + '9'.repeat(1000), clock: '0001-01-01T00:00:00Z',
 }
 const dir = '.build/features'
-const run = (program, ...args) => execFileSync(program, args, { stdio: 'inherit' })
+async function run(program, ...args) {
+  const [status] = await once(spawn(program, args, { stdio: ['ignore', 'inherit', 'inherit'] }), 'exit')
+  assert.equal(status, 0, program + ' ' + args.slice(0, 8).join(' '))
+}
 const modules = []
 const files = { swift: 'Models.swift', kotlin: 'Models.kt', rust: 'models.rs' }
 const paths = { swift: tag => `/${tag}.swift`, kotlin: tag => `/kotlin/${tag}.kt`, rust: tag => `/rust/src/${tag}.rs` }
@@ -59,7 +64,8 @@ const Choice = variant('kind', { blank: object({}), filled: note() })
 const everything = { Sample, SamplePatch: Sample.partial(), SampleForm: form(Sample), Choice, Parent: object({ sample: Sample, choice: Choice }) }
 add('names', (target, tag) => {
   const code = source(target, tag, everything).replace(/"(?:\\.|[^"\\\n])*"|\/\/.*/g, '')
-  const names = [...new Set(code.match(/\b[A-Z][A-Za-z0-9]*\b/g))].filter(name => {
+  const spellings = new Map(code.match(/\b[A-Z][A-Za-z0-9]*\b/g).map(name => [name.toLowerCase(), name]))
+  const names = [...spellings.values()].filter(name => {
     try { return source(target, tag, { ...everything, [name]: note() }) } catch { return false }
   })
   assert(names.length > 5, target + ' refused nearly every name')
@@ -87,13 +93,41 @@ for (const { build, refused } of Object.values(roles)) for (const word of refuse
   assert.throws(() => source('swift', 'probe', { Note, Probe: build([word, 'other']) }), DefinitionError)
 }
 add('words', () => ({ Note, ...Object.fromEntries(Object.entries(roles).map(([role, { build, accepted }]) => [role, build([...words, ...accepted])])) }))
-writeFileSync(dir + '/rust/src/lib.rs', modules.map(tag => `pub mod ${tag};\n`).join(''))
-const cargo = readFileSync('tests/native/rust/Cargo.toml', 'utf8').split('[[bin]]')[0]
-writeFileSync(dir + '/rust/Cargo.toml', cargo)
-copyFileSync('tests/native/rust/Cargo.lock', dir + '/rust/Cargo.lock')
-run('cargo', 'clippy', '--quiet', '--manifest-path', dir + '/rust/Cargo.toml', '--locked', '--', '-D', 'warnings')
-console.log('Rust ·', modules.length, 'independent modules')
-run('gradle', '--console=plain', '-q', '-p', 'tests/native/kotlin', '-Pmode=features', 'compileKotlin')
-console.log('Kotlin ·', modules.length, 'independent packages')
-for (const tag of modules) run('swiftc', '-swift-version', '6', '-warnings-as-errors', '-typecheck', dir + paths.swift(tag))
-console.log('Swift ·', modules.length, 'independent files')
+// Every module compiles with JSON turned on, as other crates may ask for it. Those without codecs also compile without it.
+const crates = { all: [modules, 'mofu-schema = "=0.0.0"'],
+  direct: [modules.filter(tag => tag.endsWith('_native')), 'mofu-schema = { version = "=0.0.0", default-features = false }'] }
+writeFileSync(dir + '/rust/Cargo.toml', `[workspace]\nmembers = ["all", "direct"]\nresolver = "3"\n`)
+for (const [name, [tags, dependency]] of Object.entries(crates)) {
+  mkdirSync(`${dir}/rust/${name}`, { recursive: true })
+  writeFileSync(`${dir}/rust/${name}/lib.rs`, tags.map(tag => `#[path = "../src/${tag}.rs"]\npub mod ${tag};\n`).join(''))
+  writeFileSync(`${dir}/rust/${name}/Cargo.toml`, `[package]\nname = "features-${name}"\nversion = "0.0.0"\nedition = "2024"\n
+[lib]\npath = "lib.rs"\n\n[dependencies]\n${dependency}\n`)
+}
+async function rust() {
+  for (const name of Object.keys(crates)) {
+    await run('cargo', 'clippy', '--quiet', '--offline', '--manifest-path', dir + '/rust/Cargo.toml', '-p', 'features-' + name, '--', '-D', 'warnings')
+  }
+  await run('rustfmt', '--check', '--edition', '2024', ...modules.map(tag => dir + paths.rust(tag)))
+  console.log('Rust ·', modules.length, 'independent modules')
+}
+
+async function kotlin() {
+  await run('gradle', '--console=plain', '-q', '-p', 'tests/native/kotlin', '-Pmode=features', 'compileKotlin')
+  console.log('Kotlin ·', modules.length, 'independent packages')
+}
+
+async function swift() {
+  const [, folder] = buildSwiftPackage()
+  const queue = [...modules]
+  async function work() {
+    for (let tag = queue.pop(); tag; tag = queue.pop()) {
+      await run('swiftc', '-swift-version', '6', '-warnings-as-errors', '-I', folder, '-typecheck', dir + paths.swift(tag))
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, work))
+  console.log('Swift ·', modules.length, 'independent files')
+}
+
+const languages = { rust, kotlin, swift }
+const chosen = process.argv.slice(2)
+await Promise.all((chosen.length ? chosen : Object.keys(languages)).map(name => languages[name]()))

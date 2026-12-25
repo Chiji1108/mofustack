@@ -1,0 +1,40 @@
+# Models generated with codecs: false. Build this package alone, or serde_json joins through the other one.
+[package]
+name = "direct"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+autobins = false
+
+[lints]
+workspace = true
+
+[dependencies]
+workshop-models = { path = "../../../../examples/workshop/generated" }
+receipt-models = { path = "../../../../.build/conformance/plain" }
+reaction-models = { path = "../../../../.build/conformance/reactions" }
+
+[[bin]]
+name = "direct"
+path = "../../../direct/main.rs"
+
+[[bin]]
+name = "receipt"
+path = "../../../../examples/receipt/native/main.rs"
+
+[[bin]]
+name = "reactions"
+path = "../../../../examples/reactions/native/main.rs"
+
+[[bin]]
+name = "two-outputs"
+path = "../../../two-outputs/main.rs"
+
+[[bin]]
+name = "measure"
+path = "../../../bench/main.rs"
+
+# This one must not compile.
+[[example]]
+name = "brands"
+path = "../../../compile-fail/brands.rs"

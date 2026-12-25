@@ -1,4 +1,4 @@
-use models::{Avatar, Channel, MofuText, MofuValidationError, Reaction, ReactionForm};
+use reaction_models::{Avatar, Channel, MofuText, MofuValidationError, Reaction, ReactionForm};
 
 fn main() -> Result<(), MofuValidationError> {
     let topic = MofuText::normalize("　Print-Club ", &[MofuText::Trim, MofuText::AsciiLower]);

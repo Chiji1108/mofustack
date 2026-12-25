@@ -1,4 +1,5 @@
 import Foundation
+import MofuSchema
 
 let event = Event(title: "Print club", email: "host@example.org", capacity: 12,
                   startsOn: "2028-02-29", endsOn: "2028-03-01")

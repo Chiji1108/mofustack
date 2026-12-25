@@ -13,3 +13,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "WorkshopEditor"
+
+includeBuild("../../../native/kotlin")

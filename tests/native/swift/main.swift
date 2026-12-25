@@ -1,4 +1,5 @@
 import Foundation
+import MofuSchema
 
 struct Success<T: Encodable>: Encodable { let value: T }
 struct Failure: Encodable { let issues: [MofuIssue] }
@@ -100,8 +101,8 @@ func conversions(_ input: Data) throws -> Data {
         return results
     }
 
-    let a = check(MofuDecimal24x2.rounded) + check(MofuDecimal5x2.rounded)
-    let b = check(MofuDecimal2x2.rounded) + check(MofuDecimal3x0.rounded)
+    let a = check(MofuDecimal<_24, _2>.rounded) + check(MofuDecimal<_5, _2>.rounded)
+    let b = check(MofuDecimal<_2, _2>.rounded) + check(MofuDecimal<_3, _0>.rounded)
     return try encoder.encode(a + b)
 }
 

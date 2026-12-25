@@ -1,10 +1,8 @@
-import { canonical, textTests } from './text.js'
-import { comparators } from './order.js'
-import { equality } from './equality.js'
-import type { Scalar } from '@mofustack/schema/ir'
+import type { Operator, Scalar } from '@mofustack/schema/ir'
+import { version } from '../version.js'
 import {
-  boundedDecimal, bounds, control, core, decimalBound, decimalDigits, decimalName, enumMember, indent, instantParts, patchFields, quote, stringLiteral, type BackendOptions,
-  type NativeForm, type NativeModel, type NativeObject, type Value,
+  bounds, checkOrdering, control, enumMember, header, indent, patchFields, quote, sortable, stringLiteral,
+  type BackendOptions, type NativeField, type NativeForm, type NativeModel, type NativeObject, type Value,
 } from './model.js'
 
 const keywords = new Set(('associatedtype class deinit enum extension fileprivate func import init inout ' +
@@ -12,8 +10,8 @@ const keywords = new Set(('associatedtype class deinit enum extension fileprivat
   'typealias var break case catch continue default defer do else fallthrough for guard if in repeat return ' +
   'super switch throw where while as any false is nil some throws true try typealias await actor').split(' '))
 const id = (name: string) => keywords.has(name) ? '\u0060' + name + '\u0060' : name
-// Stored properties share a namespace with parameterless methods and Hashable. Keep constructor labels and wire keys stable.
-const property = (key: string) => ['validate', 'validated', 'evaluate', 'hashValue'].includes(key) ? key + '_' : id(key)
+// Stored properties share a namespace with methods that need no label. Constructor labels and JSON keys stay as they are.
+const property = (key: string) => ['validate', 'validated', 'hashValue'].includes(key) ? key + '_' : id(key)
 // Swift argument labels accept most keywords unescaped. "inout" is parsed as a modifier.
 const label = (name: string) => name === 'inout' ? id(name) : name
 
@@ -25,7 +23,7 @@ function typeName(v: Value): string {
     case 'int64': return 'Int64'
     case 'uint64': return 'UInt64'
     case 'bigInteger': return 'MofuBigInteger'
-    case 'decimal': return decimalName(v)
+    case 'decimal': return `MofuDecimal<${count(v.precision)}, ${count(v.scale)}>`
     case 'instant': return 'MofuInstant'
     case 'bytes': return 'Data'
     case 'boolean': return 'Bool'
@@ -40,45 +38,37 @@ function typeName(v: Value): string {
   }
 }
 
-function rule(v: Value, codecs: boolean): string {
-  const [min, max] = bounds(v)
-  const args = [
-    min === undefined ? '' : `min: ${min}`, max === undefined ? '' : `max: ${max}`,
-    v.kind === 'text' && v.format ? `format: ${quote(v.format)}` : '',
-    v.kind === 'text' ? textTests(v, 'swift') : '',
-  ].filter(Boolean).join(', ')
+/** Spell a number as a type. MofuSchema names those below 100. */
+function count(n: number): string {
+  return n < 100 ? '_' + n : `MofuCountPair<${count(Math.floor(n / 10))}, _${n % 10}>`
+}
+
+function call(name: string, args: string[]) {
+  const inline = `${name}(${args.join(', ')})`
+  return inline.length <= 100 ? inline : `${name}(\n${indent(args.join(',\n'))}\n)`
+}
+
+/** Spell a rule with the functions of MofuSchema, in the words of the schema. */
+function rule(v: Value): string {
+  const limits = bounds(v).flatMap((n, i) => n === undefined ? []
+    : [`${i ? 'max' : 'min'}: ${v.kind === 'bigInteger' || v.kind === 'decimal' ? quote(String(n)) : n}`])
   switch (v.kind) {
+    case 'text': {
+      if (v.emoji) return `MofuRules.emoji(${v.emoji.allowUnqualified ? 'allowUnqualified: true' : ''})`
+      const tests = (v.tests ?? []).map(t => '.' + t.op + (t.op === 'trimmed' ? '' : `(${stringLiteral(t.value, 'swift')})`))
+      return call('MofuRules.text', [...limits, ...(v.format ? ['format: .' + v.format] : []),
+        ...(tests.length ? [`tests: [${tests.join(', ')}]`] : [])])
+    }
+    case 'decimal': return call('MofuRules.decimal', [count(v.precision) + '.self', count(v.scale) + '.self', ...limits])
     case 'object':
     case 'variant':
-    case 'brand': {
-      const check = v.kind === 'brand' ? '{ _ in [] }' : '{ $0.validate() }'
-      return `MofuRule<${v.name}>(check: ${check}${codecs ? ', read: ' + v.name + '.read' : ''})`
-    }
-    case 'int64':
-    case 'uint64':
-    case 'bigInteger': {
-      const bound = (n?: string) => n === undefined ? 'nil' : v.kind === 'bigInteger'
-        ? `MofuBigInteger(unchecked: ${quote(n)})` : n
-      const call = v.kind === 'bigInteger' ? 'bigInteger(' : `wide(${typeName(v)}.self, range: "${v.kind}.range", `
-      return `MofuRules.${call}min: ${bound(v.minimum)}, max: ${bound(v.maximum)})`
-    }
-    case 'instant': return `MofuRules.exact(${typeName(v)}.init(_:))`
-    case 'decimal': {
-      const base = `MofuRules.exact(${typeName(v)}.init(_:))`
-      if (!boundedDecimal(v)) return base
-      const bound = (s?: string) => s === undefined ? 'nil' : decimalBound(s)
-      return `${base} { mofuDecimalBounds($0.unscaled, min: ${bound(v.minimum)}, max: ${bound(v.maximum)}) }`
-    }
-    case 'enum': return `MofuRules.enumeration(${v.name}.self)`
-    case 'bytes':
-    case 'text':
-    case 'integer':
-    case 'number':
-    case 'boolean': return `MofuRules.${v.kind}(${args})`
-    case 'array': return `${rule(v.items, codecs)}.array(${args})`
+    case 'brand':
+    case 'enum': return `MofuRules.model(${v.name}.self)`
+    case 'array': return `${rule(v.items)}.array(${limits.join(', ')})`
     case 'nullable':
     case 'optional':
-    case 'presence': return `${rule(v.inner, codecs)}.${v.kind}()`
+    case 'presence': return `${rule(v.inner)}.${v.kind}()`
+    default: return `MofuRules.${v.kind}(${limits.join(', ')})`
   }
 }
 
@@ -89,400 +79,185 @@ function literal(type: Value, value: Scalar): string {
   switch (type.kind) {
     case 'int64':
     case 'uint64': return value
-    case 'bigInteger': return `MofuBigInteger(unchecked: ${quote(value)})`
-    case 'decimal': return `${decimalName(type)}(coefficient: ${quote(decimalDigits(value))})`
-    case 'instant': {
-      const { seconds, nanos } = instantParts(value)
-      return `MofuInstant(constantSeconds: ${seconds}, nanoseconds: ${nanos})`
-    }
-    case 'enum': return type.name + '.' + id(enumMember(value))
+    case 'bigInteger':
+    case 'decimal':
+    case 'instant': return `MofuRules.literal(${quote(value)})`
+    case 'enum': return '.' + id(enumMember(value))
     default: return stringLiteral(value, 'swift')
   }
 }
 
-function defaults(model: NativeObject) {
-  const entries = model.fields.flatMap(f => f.fallback === undefined ? [] :
-    [`public static let ${id(f.name)}: ${typeName(f.type)} = ${literal(f.type, f.fallback)}`])
-  return entries.length && `public enum ${model.defaultsName} {
-${indent(entries.join('\n'))}
-}`
+const block = (head: string, lines: string[]) => `${head} {\n${indent(lines.join('\n'))}\n}`
+
+/** A parameter that a local variable for a field of the same name must not shadow. */
+function parameter(name: string, fields: readonly NativeField[]) {
+  return fields.some(f => f.name === name) ? name + '_' : name
 }
 
 function declarations(model: NativeObject, form?: NativeForm) {
   const { fields } = model
-  const vars = fields.map(f => {
-    const type = form?.textFields.has(f.name) ? 'String' : typeName(f.type)
-    return `public var ${property(f.name)}: ${type}`
-  })
+  const typed = (f: NativeField) => form?.textFields.has(f.name)
+  const type = (f: NativeField) => typed(f) ? 'String' : typeName(f.type)
   const params = fields.map(f => {
-    const fallback = form?.textFields.has(f.name) && f.type.kind === 'optional' ? ' = ""'
+    const fallback = typed(f) && f.type.kind === 'optional' ? ' = ""'
       : f.fallback !== undefined ? ` = ${model.name}.${model.defaultsName}.${id(f.name)}`
       : f.type.kind === 'optional' ? ' = nil' : f.type.kind === 'presence' ? ' = .missing' : ''
-    const type = form?.textFields.has(f.name) ? 'String' : typeName(f.type)
-    return `${id(f.name)}: ${type}${fallback}`
+    return `${id(f.name)}: ${type(f)}${fallback}`
   })
-  const init = fields.map(f => `self.${property(f.name)} = ${id(f.name)}`)
-  const args = params.join(', ').length > 86 ? '\n' + indent(params.join(',\n')) + '\n' : params.join(', ')
-  const from = form ? `\n\npublic init(_ value: ${form.model.name}) {
-${indent(fields.map(f => {
+  const parts = [
+    fields.map(f => `public var ${property(f.name)}: ${type(f)}`).join('\n'),
+    block(call('public init', params), fields.map(f => `self.${property(f.name)} = ${id(f.name)}`)),
+  ]
+  if (form) parts.push(block(`public init(_ value: ${model.name})`, fields.map(f => {
     const ref = `value.${property(f.name)}`
-    const value = !form.textFields.has(f.name) ? ref
-      : control(f).blank ? ref + '.map { $0.description } ?? ""' : ref + '.description'
-    return `self.${property(f.name)} = ${value}`
-  }).join('\n'))}
-}` : ''
-  return `${vars.join('\n')}
-
-public init(${args}) {
-${indent(init.join('\n'))}
-}${from}`
+    return `self.${property(f.name)} = ${!typed(f) ? ref : control(f).blank ? ref + '.map { $0.description } ?? ""' : ref + '.description'}`
+  })))
+  return parts
 }
 
-function fieldsFor(model: NativeObject, codecs: boolean, form?: NativeForm) {
-  const properties = model.fields.map(f => {
-    let expr: string
-    if (form) {
-      const field = `${model.name}.Fields.${property(f.name)}`
-      if (form.textFields.has(f.name)) {
-        const { kind, blank } = control(f)
-        const parse = kind === 'instant' || kind === 'decimal' ? typeName(core(f.type)) : 'MofuControls.' + kind
-        expr = `MofuControl(
-    property: ${field},
-    convert: { (text: String) throws(MofuValidationError) -> ${typeName(f.type)} in try ${parse}(text) },
-    blank: ${blank ? '.some(nil)' : 'nil'}
-)`
-      } else expr = field
-    } else {
-      const same = equality(f.type, 'swift')
-      expr = `MofuProperty(${quote(f.name)}, ${rule(f.type, codecs)}${same ? ', same: ' + same : ''})`
+const operators = { '<': 'lt', '<=': 'lte', '>': 'gt', '>=': 'gte', '==': 'eq', '!=': 'ne' } satisfies Record<Operator, string>
+
+/** One call for each comparison. `value` tells where the checked field is at that point. */
+function comparisons(model: NativeObject, target: string, value: (f: NativeField) => string, owner = '') {
+  return model.checks.map(({ left, op, right }) => {
+    const operand = (i: number) => {
+      const f = model.fields[i]!
+      return `${owner}Fields.${property(f.name)}, ${value(f)}`
     }
-    return `public static let ${property(f.name)} = ${expr}`
+    return call(target + '.compare', [operand(left), '.' + operators[op], operand(right)])
   })
-  return `public enum Fields {
-${indent(properties.join('\n'))}
-}`
 }
 
-function comparisons(model: NativeObject) {
-  if (!model.checks.length) return ''
-  const params = model.operands.map(i => `_ v${i}: ${typeName(core(model.fields[i]!.type))}?`)
-  const checks = model.checks.map(({ left, right, op, format, code }) => {
-    const a = model.fields[left]!, b = model.fields[right]!
-    const normalize = (ref: string) => format === 'time' || format === 'dateTime'
-      ? `MofuFormats.${format}Key(${ref})` : format === 'folded' ? ref + '.lowercased()'
-        : format === 'decimal' ? ref + '.unscaled' : ref
-    const valid = format === 'text'
-      ? `${op === '!=' ? '!' : ''}a.utf8.elementsEqual(b.utf8)` : `${normalize('a')} ${op} ${normalize('b')}`
-    return `if let a = v${left}, let b = v${right}, !(${valid}) {
-    issues.append(MofuIssue(${quote(code)}, path: [.key(${quote(a.name)})], other: ${quote(b.name)}))
-}`
-  })
-  return `fileprivate static func comparisons(${params.join(', ')}) -> [MofuIssue] {
-    var issues: [MofuIssue] = []
-${indent(checks.join('\n'))}
-    return issues
-}`
+function unwrap(names: string[], condition: string[] = []) {
+  const parts = [...condition, ...names.map(name => 'let ' + name)]
+  if (!parts.length) return []
+  const inline = parts.join(', ')
+  return [inline.length <= 80 ? `guard ${inline} else { return nil }`
+    : `guard ${parts.join(',\n      ')}\nelse { return nil }`]
 }
 
-function compareCall(model: NativeObject, wire: boolean) {
-  const args = model.operands.map(i => {
-    const type = model.fields[i]!.type
-    if (type.kind === 'presence') return `v${i}?.supplied ?? nil`
-    return 'inner' in type ? `v${i} ?? nil` : `v${i}`
-  })
-  const call = `${model.name}.comparisons(\n${indent(args.join(',\n'))}\n)`
-  return wire ? `input.append(${call})` : `issues += ${call}`
-}
+/** What the shared package needs to know about a type. Apps do not see it without @_spi(Codegen). */
+const hidden = (name: string, members: string[]) => `@_spi(Codegen)
+nonisolated extension ${name} {
+${indent(members.join('\n\n'))}
+}`
 
-function applyPatch(model: NativeObject) {
-  if (!model.patchOf) return ''
-  const lines = patchFields(model).map(f => {
+function object(model: NativeObject, { codecs, ordering }: BackendOptions) {
+  const { name, fields } = model
+  const members = declarations(model)
+  const defaults = fields.flatMap(f => f.fallback === undefined ? [] :
+    [`public static let ${id(f.name)}: ${typeName(f.type)} = ${literal(f.type, f.fallback)}`])
+  if (defaults.length) members.push(block(`public enum ${model.defaultsName}`, defaults))
+  members.push(block('public enum Fields', fields.map(f =>
+    `public static let ${property(f.name)} = ${call('MofuProperty', [quote(f.name), rule(f.type)])}`)))
+  const sorted = ordering ? fields.filter(f => sortable(f.type)) : []
+  if (sorted.length) members.push(block('public enum OrderBy', sorted.map(f => {
     const key = property(f.name)
-    if (f.type.kind === 'presence') return `if case .value = self.${key} { updated.${key} = self.${key} }`
-    const binding = f.type.kind === 'nullable' ? 'case .value(let change)' : 'let change'
-    return `if ${binding} = self.${key} { updated.${key} = change }`
-  })
-  const name = model.patchOf.name
-  return `public func applying(to current: ${name}) throws(MofuValidationError) -> ${name} {
-    var updated = current
-${indent(lines.join('\n'))}
-    return try updated.validated()
-}`
-}
+    return block(`public static func ${key}(_ a: ${name}, _ b: ${name}) -> Bool`, [`Fields.${key}.precedes(a.${key}, b.${key})`])
+  })))
 
-function diff(model: NativeObject) {
-  if (!model.patchOf) return ''
-  const name = model.patchOf.name
-  const cases = patchFields(model).map(f => {
+  const visits = fields.map(f => {
     const key = property(f.name)
-    const value = f.type.kind === 'nullable' ? `.value(after.${key})` : `after.${key}`
-    const assign = `patch.${key} = ${value}`
-    const missing = f.type.kind === 'presence' ? `case .missing = after.${key}`
-      : f.type.kind === 'optional' ? `after.${key} == nil` : undefined
-    return missing ? `case ${quote(f.name)}:
-    if ${missing} { issues.append(${name}.Fields.${key}.issue("patch.unset")) }
-    else { ${assign} }` : `case ${quote(f.name)}: ${assign}`
+    return `fields.add(Fields.${key}, self.${key}, other.${key})`
   })
-  return `public static func diff(from before: ${name}, to after: ${name}) throws(MofuValidationError) -> Self {
-    _ = try before.validated()
-    _ = try after.validated()
-    var patch = Self()
-    var issues: [MofuIssue] = []
-    for key in after.changedFields(from: before) {
-        switch key {
-${indent(cases.join('\n'), 8)}
-        default: issues.append(MofuIssue("patch.excluded", path: [.key(key)]))
-        }
-    }
-    guard issues.isEmpty else { throw MofuValidationError(issues: issues) }
-    return patch
-}`
-}
-
-function changes(model: NativeObject) {
-  const checks = model.fields.map(f => {
-    const name = property(f.name)
-    return `if !Fields.${name}.sameValue(self.${name}, other.${name}) { keys.append(${quote(f.name)}) }`
-  })
-  return `public func sameValue(as other: Self) -> Bool { changedFields(from: other).isEmpty }
-
-public func changedFields(from other: Self) -> [String] {
-    var keys: [String] = []
-${indent(checks.join('\n'))}
-    return keys
-}`
-}
-
-// Swift's synthesized equality folds canonically equivalent Unicode. Editing must retain raw spelling.
-function inputEquality(form: NativeForm) {
-  const checks = form.model.fields.map(f => {
-    const key = property(f.name)
-    if (form.textFields.has(f.name) || f.type.kind === 'text') {
-      return `lhs.${key}.utf8.elementsEqual(rhs.${key}.utf8)`
-    }
-    const raw = `lhs.${key} == rhs.${key}`
-    return equality(f.type, 'swift') ? `${raw} && Fields.${key}.sameValue(lhs.${key}, rhs.${key})` : raw
-  })
-  return `public static func == (lhs: Self, rhs: Self) -> Bool {
-${indent(checks.join(' &&\n'))}
-}`
-}
-
-function validation(model: NativeObject, form?: NativeForm) {
-  const lines = ['var issues: [MofuIssue] = []']
-  const binds: string[] = []
-  const args = model.fields.map((f, i) => {
-    const key = property(f.name)
-    if (form?.textFields.has(f.name)) {
-      lines.push(`let v${i} = Fields.${key}.read(self.${key}, into: &issues)`)
-      binds.push('let v' + i)
-      return `${label(f.name)}: v${i}`
-    }
-    lines.push(model.operands.includes(i)
-      ? `let v${i} = Fields.${key}.checked(self.${key}, into: &issues)`
-      : `issues += Fields.${key}.validate(self.${key})`)
-    return `${label(f.name)}: self.${key}`
-  })
-  if (model.checks.length) lines.push(compareCall(model, false))
-  if (!form) return `public func validate() -> [MofuIssue] {
-${indent(lines.join('\n'))}
-    return issues
-}`
-  return `private func evaluate() -> (${model.name}?, [MofuIssue]) {
-${indent(lines.join('\n'))}
-    guard ${['issues.isEmpty', ...binds].join(', ')} else { return (nil, issues) }
-    return (${model.name}(
-${indent(args.join(',\n'), 8)}
-    ), [])
-}
-
-public func validate() -> [MofuIssue] { evaluate().1 }
-
-public func changedFields(from saved: ${model.name}) -> [String]? {
-    (try? validated())?.changedFields(from: saved)
-}
-
-public func validated(
-    _ extra: (${model.name}) -> [MofuIssue] = { _ in [] }
-) throws(MofuValidationError) -> ${model.name} {
-    let (value, issues) = evaluate()
-    guard let value else { throw MofuValidationError(issues: issues) }
-    let local = extra(value)
-    guard local.isEmpty else { throw MofuValidationError(issues: local) }
-    return value
-}`
-}
-
-const decoder = `public init(from decoder: any Decoder) throws {
-    self = try MofuInput.decode(decoder, Self.read)
-}`
-
-// Native Int64 and UInt64 encode as numbers by default. Only integer() uses that representation.
-function encoded(v: Value, ref: string): string {
-  switch (v.kind) {
-    case 'int64':
-    case 'uint64': return `String(${ref})`
-    case 'bytes': return ref + '.base64EncodedString()'
-    case 'decimal':
-    case 'instant':
-    case 'bigInteger': return ref + '.description'
-    case 'array':
-    case 'nullable':
-    case 'optional': {
-      const inner = encoded(v.kind === 'array' ? v.items : v.inner, '$0')
-      return inner === '$0' ? ref : `${ref}.map { ${inner} }`
-    }
-    default: return ref
+  const internals = [block('public func mofuVisit(_ other: Self, _ fields: inout some MofuVisitor)', visits)]
+  if (model.checks.length) {
+    internals.push(block('public func mofuRelate(_ fields: inout MofuCollector)',
+      comparisons(model, 'fields', f => 'self.' + property(f.name))))
   }
+  if (codecs) {
+    const input = parameter('fields', fields)
+    internals.push(block(`public static func mofuRead(_ ${input}: inout MofuReader) -> Self?`, [
+      ...fields.map(f => `let ${id(f.name)} = ${input}.read(Fields.${property(f.name)}${
+        f.fallback === undefined ? '' : `, default: ${model.defaultsName}.${id(f.name)}`})`),
+      ...comparisons(model, input, f => id(f.name)),
+      ...unwrap(fields.map(f => id(f.name))),
+      'return ' + call('Self', fields.map(f => `${label(f.name)}: ${id(f.name)}`)),
+    ]))
+  }
+  const target = model.patchOf
+  if (target) internals.push(
+    'public static var mofuEmpty: Self { Self() }',
+    block(`public mutating func mofuVisit(_ saved: inout ${target.name}, _ fields: inout MofuChanges)`,
+      patchFields(model).map(f => `fields.add(${quote(f.name)}, &self.${property(f.name)}, &saved.${property(f.name)})`)))
+  return `${block(`public nonisolated struct ${name}: ${target ? 'MofuPatch' : 'MofuObject'}${codecs ? ', Codable' : ''}`, [members.join('\n\n')])}
+
+${hidden(name, internals)}`
 }
 
-function wire(model: NativeObject) {
+function form(form: NativeForm) {
+  const { name, model, textFields } = form
   const { fields } = model
-  const reads = fields.map((f, i) => {
-    const fallback = f.fallback === undefined ? '' : `, default: ${model.defaultsName}.${id(f.name)}`
-    return `let v${i} = Fields.${property(f.name)}.read(fields${fallback})`
-  })
-  reads.push(`fields.checkKeys([${fields.map(f => quote(f.name)).join(', ')}])`)
-  if (model.checks.length) reads.push(compareCall(model, true))
-  const write = fields.map(f => {
-    if (f.type.kind === 'presence') {
-      return `if case .value(let value) = self.${property(f.name)} { try out.encode(${encoded(f.type.inner, 'value')}, forKey: .${id(f.name)}) }`
-    }
-    const fn = f.type.kind === 'optional' ? 'encodeIfPresent' : 'encode'
-    return `try out.${fn}(${encoded(f.type, 'self.' + property(f.name))}, forKey: .${id(f.name)})`
-  })
-  return `${decoder}
+  const typed = (f: NativeField) => textFields.has(f.name)
+  const input = parameter('fields', fields)
+  const members = declarations(model, form)
+  members.push(block('public enum Fields', fields.map(f => {
+    const key = property(f.name), source = `${model.name}.Fields.${key}`
+    return `public static let ${key} = ${typed(f) ? `MofuControl(${source})` : source}`
+  })))
+  // Swift's synthesized equality folds canonically equivalent Unicode. Editing must retain raw spelling.
+  members.push(block('public static func == (a: Self, b: Self) -> Bool', [fields.map(f => {
+    const key = property(f.name)
+    return `Fields.${key}.sameInput(a.${key}, b.${key})`
+  }).join('\n    && ')]))
+  const read = fields.filter(typed)
+  const collect = block(`public func mofuCollect(_ ${input}: inout MofuCollector) -> ${model.name}?`, [
+    ...fields.map(f => {
+      const args = `Fields.${property(f.name)}, self.${property(f.name)}`
+      return typed(f) ? `let ${id(f.name)} = ${input}.read(${args})` : `${input}.check(${args})`
+    }),
+    ...comparisons(model, input, f => typed(f) ? id(f.name) : 'self.' + property(f.name), model.name + '.'),
+    ...unwrap(read.map(f => id(f.name))),
+    'return ' + call(model.name, fields.map(f => `${label(f.name)}: ${typed(f) ? id(f.name) : 'self.' + property(f.name)}`)),
+  ])
+  return `${block(`public nonisolated struct ${name}: MofuDraft`, [members.join('\n\n')])}
 
-fileprivate static func read(_ input: MofuInput) -> Self? {
-    guard let fields = input.object() else { return nil }
-${indent(reads.join('\n'))}
-    guard ${fields.map((_, i) => 'let v' + i).join(', ')} else { return nil }
-    return Self(
-${indent(fields.map((f, i) => label(f.name) + ': v' + i).join(',\n'), 8)}
-    )
+${hidden(name, [collect])}`
 }
 
-private enum CodingKeys: String, CodingKey { case ${fields.map(f => id(f.name)).join(', ')} }
+function variant({ name, tag, cases }: Extract<NativeModel, { kind: 'variant' }>, codecs: boolean) {
+  const visit = cases.map(c => c.model
+    ? `case let (.${id(c.name)}(a), .${id(c.name)}(b)): visitor.object(${quote(c.name)}, a, b)`
+    : `case (.${id(c.name)}, .${id(c.name)}): visitor.empty(${quote(c.name)})`)
+  const internals = [
+    `public static let mofuTag = ${quote(tag)}
+public static let mofuCases = [${cases.map(c => quote(c.name)).join(', ')}]`,
+    `public func mofuVisit(_ other: Self, _ visitor: inout some MofuCaseVisitor) {
+    switch (self, other) {
+${indent(visit.join('\n'))}
+    default: break
+    }
+}`]
+  if (codecs) internals.push(`public static func mofuRead(_ name: String, _ payload: inout MofuPayload) -> Self? {
+    switch name {
+${indent(cases.map(c => `case ${quote(c.name)}: ${c.model ? `payload.object().map(Self.${id(c.name)})` : `payload.empty(Self.${id(c.name)})`}`).join('\n'))}
+    default: nil
+    }
+}`)
+  return `${block(`public nonisolated enum ${name}: MofuVariant${codecs ? ', Codable' : ''}`,
+    cases.map(c => `case ${id(c.name)}${c.model ? `(${c.model})` : ''}`))}
 
-public func encode(to encoder: any Encoder) throws {
-    let issues = validate()
-    guard issues.isEmpty else { throw MofuValidationError(issues: issues) }
-    var out = encoder.container(keyedBy: CodingKeys.self)
-${indent(write.join('\n'))}
-}`
+${hidden(name, internals)}`
 }
 
-function variant(model: Extract<NativeModel, { kind: 'variant' }>, codecs: boolean) {
-  const { name, cases, tag } = model
-  const decode = cases.map(c => {
-    const label = `case ${quote(c.name)} where tag.utf8.elementsEqual(${quote(c.name)}.utf8):`
-    const read = c.model
-      ? `return ${c.model}.read(fields.payload(tag: ${quote(tag)})).map(Self.${id(c.name)})`
-      : `fields.checkKeys([${quote(tag)}])\nreturn Self.${id(c.name)}`
-    return label + '\n' + indent(read)
-  })
-  const encode = cases.map(c => `case .${id(c.name)}${c.model ? '(let value)' : ''}:
-    try out.encode(${quote(c.name)}, forKey: .${id(tag)})${c.model ? '\n    try value.encode(to: encoder)' : ''}`)
-  const extra = codecs ? `\n\n${decoder}
-
-fileprivate static func read(_ input: MofuInput) -> Self? {
-    guard let fields = input.object(), let tag = fields[${quote(tag)}].text() else { return nil }
-    switch tag {
-${indent(decode.join('\n'))}
-    default: fields[${quote(tag)}].issue("variant.tag", expected: ${quote(cases.map(c => c.name).join(', '))}); return nil
-    }
-}
-
-private enum CodingKeys: String, CodingKey { case ${id(tag)} }
-
-public func encode(to encoder: any Encoder) throws {
-    var out = encoder.container(keyedBy: CodingKeys.self)
-    switch self {
-${indent(encode.join('\n'))}
-    }
-}` : ''
-  return `public enum ${name}: MofuValidatable${codecs ? ', Codable' : ''} {
-${indent(cases.map(c => `case ${id(c.name)}` + (c.model ? `(${c.model})` : '')).join('\n'))}
-
-    public func sameValue(as other: Self) -> Bool {
-        switch (self, other) {
-${indent(cases.map(c => {
-  const tag = '.' + id(c.name)
-  return c.model ? `case let (${tag}(a), ${tag}(b)): a.sameValue(as: b)` : `case (${tag}, ${tag}): true`
-}).join('\n'), 8)}
-        default: false
-        }
-    }
-
-    public func validate() -> [MofuIssue] {
-        switch self {
-${indent(cases.map(c => `case .${id(c.name)}` + (c.model ? '(let value): value.validate()' : ': []')).join('\n'), 8)}
-        }
-    }${indent(extra)}
-}`
-}
-
-export function swift(model: NativeModel, { codecs, ordering }: BackendOptions): string {
-  const conformance = codecs ? ', Codable' : ''
+function render(model: NativeModel, options: BackendOptions): string {
+  const conformance = options.codecs ? ', Codable' : ''
   switch (model.kind) {
-    case 'enum': {
-      const extra = codecs ? `\n\n    public init(from decoder: any Decoder) throws {
-        self = try MofuInput.decode(decoder) { $0.enumeration(Self.self) }
-    }` : ''
-      return `public enum ${model.name}: String, CaseIterable, Sendable${conformance} {
-    case ${model.values.map(s => s === enumMember(s) ? id(s) : id(enumMember(s)) + ' = ' + quote(s)).join(', ')}${extra}
-}`
-    }
-    case 'variant': return variant(model, codecs)
-    case 'brand': {
-      const scalarIdentity = model.rule.format ? '' : `
+    case 'object': return object(model, options)
+    case 'form': return form(model)
+    case 'variant': return variant(model, options.codecs)
+    case 'enum': return block(`public nonisolated enum ${model.name}: String, MofuEnum${conformance}`,
+      [`case ${model.values.map(s => s === enumMember(s) ? id(s) : id(enumMember(s)) + ' = ' + quote(s)).join(', ')}`])
+    case 'brand': return block(`public nonisolated struct ${model.name}: MofuBrand${conformance}`, [`public let rawValue: String
 
-    public static func == (a: Self, b: Self) -> Bool {
-        a.rawValue.utf8.elementsEqual(b.rawValue.utf8)
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(rawValue.utf8.count)
-        for byte in rawValue.utf8 { hasher.combine(byte) }
-    }`
-      const normalize = canonical(model.rule.format, 'swift')
-      const extra = codecs ? `\n\n${decoder}
-
-fileprivate static func read(_ input: MofuInput) -> Self? {
-    rule.read(input).map { Self(unchecked: $0) }
+@_spi(Codegen) public static let mofuText = ${rule(model.rule)}
+@_spi(Codegen) public init(mofuChecked rawValue: String) { self.rawValue = rawValue }`])
+  }
 }
 
-private init(unchecked: String) { self.rawValue = unchecked${normalize} }
-
-public func encode(to encoder: any Encoder) throws {
-    var container = encoder.singleValueContainer()
-    try container.encode(rawValue)
-}` : ''
-      return `public struct ${model.name}: Hashable, Sendable${conformance} {
-    public let rawValue: String
-    private static let rule = ${rule(model.rule, codecs)}
-
-    public static func validate(_ rawValue: String) -> [MofuIssue] { rule.check(rawValue) }
-
-    public init(_ rawValue: String) throws(MofuValidationError) {
-        let issues = Self.validate(rawValue)
-        guard issues.isEmpty else { throw MofuValidationError(issues: issues) }
-        self.rawValue = rawValue${normalize}
-    }${scalarIdentity}${indent(extra)}
-}`
-    }
-    case 'object':
-    case 'form': {
-      const form = model.kind === 'form' ? model : undefined
-      const base = model.kind === 'form' ? model.model : model
-      const body = [
-        declarations(base, form), !form && defaults(base), fieldsFor(base, codecs, form), validation(base, form), form && inputEquality(form),
-        !form && changes(base), !form && ordering && comparators(base, 'swift', property),
-        !form && applyPatch(base), !form && diff(base), !form && comparisons(base), !form && codecs && wire(base),
-      ].filter(Boolean).join('\n\n')
-      return `public struct ${model.name}: ${form ? 'MofuDraft' : 'MofuValidatable' + conformance} {
-${indent(body)}
-}`
-    }
-  }
+export function swift(models: readonly NativeModel[], options: BackendOptions): Map<string, string> {
+  checkOrdering(models, options)
+  const body = models.map(m => render(m, options)).join('\n\n')
+  const imports = (/\bData\b/.test(body) ? 'public import Foundation\n' : '') + '@_spi(Codegen) public import MofuSchema'
+  return new Map([['Models.swift', `${header(`MofuSchema ${version}`)}\n${imports}\n\n${body}\n`]])
 }

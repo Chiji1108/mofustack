@@ -1,3 +1,4 @@
+import MofuSchema
 import SwiftUI
 
 @main

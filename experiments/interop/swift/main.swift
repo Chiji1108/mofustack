@@ -1,4 +1,5 @@
 import Foundation
+import MofuSchema
 import SQLite3
 
 // The lab binds checked native fields directly. Only the TypeScript boundary uses JSON.
@@ -175,7 +176,7 @@ private func load(_ file: URL) throws -> [Receipt] {
                 let row = try Receipt(
                     id: ReceiptId(string("id")), title: string("title"), seats: integer("seats"),
                     balance: integer("balance"), sequence: sequence.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) },
-                    reference: MofuBigInteger(string("reference")), price: MofuDecimal24x2(string("price")),
+                    reference: MofuBigInteger(string("reference")), price: MofuDecimal<_24, _2>(string("price")),
                     currency: currency, ratio: sqlite3_column_double(s, column("ratio", SQLITE_FLOAT)),
                     paid: paid == 1, day: string("day"), opens: string("opens"),
                     createdAt: MofuInstant(string("created_at")), ticket: bytes("ticket"), memo: memo

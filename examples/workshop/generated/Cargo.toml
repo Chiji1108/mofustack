@@ -9,3 +9,6 @@ autobins = false
 
 [lib]
 path = "models.rs"
+
+[dependencies]
+mofu-schema = { version = "=0.0.0", default-features = false }

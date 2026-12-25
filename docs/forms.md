@@ -140,7 +140,7 @@ assert.equal(Ticket.fields.count.validate('12')[0]?.code, 'type.integer')
 - Schema 本体はモデルと制約を持ちます。任意の `@mofustack/schema/input` は CLI 引数などに使える文字列との変換を持ちます。旧 `Ticket.form('count')` は廃止しました。
 - Forms が入力欄を選び、編集の基準値、タッチ、変更、取り消し、確定、外部エラーを管理します。UI フレームワークはアプリ側で選べます。
 - [モデルだけのファイル](../examples/workshop/mofu.schema.ts) と [Forms を使う入口](../examples/workshop/mofu.forms.ts) を分けると、モデルだけを使う環境に Forms を読み込まずに済みます。CLI には `schema: 'mofu.forms.ts'` を指定し、元のモデルも再エクスポートします。
-- IR には `inputs` として入力の名前、対象モデル、文字列として受け取る欄を記録します。編集中の状態は保存しません。入力をエクスポートするとネイティブの下書き型と編集ヘルパーも生成されます。
+- IR には `inputs` として入力の名前、対象モデル、文字列として受け取る欄を記録します。編集中の状態は保存しません。入力をエクスポートするとネイティブの下書き型も生成され、ライブラリの編集機能を使えます。
 
 ## ネイティブで使う
 

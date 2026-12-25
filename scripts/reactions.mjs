@@ -1,8 +1,9 @@
-// Build the same headless editor for each platform. No native JSON dependencies.
+// Build the same headless editor for each platform.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
-import { emojiVersion } from '@mofustack/schema'
+import { generateFixtures } from './fixtures.mjs'
+import { buildSwiftPackage } from './swift.mjs'
 
 const run = (file, ...args) => execFileSync(file, args, {
   stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', timeout: 300_000,
@@ -14,13 +15,10 @@ const root = 'examples/reactions'
 const out = '.build/conformance/reactions'
 const bin = '.build/direct/reactions'
 mkdirSync(bin, { recursive: true })
-const config = [process.execPath, 'packages/cli/bin/mofu.mjs', 'generate', '--config', root + '/mofu.config.ts']
-run(...config)
-run(...config, '--check')
+generateFixtures()
 for (const file of ['Models.swift', 'Models.kt', 'models.rs']) {
   const body = readFileSync(out + '/' + file, 'utf8')
-  assert.doesNotMatch(body, /serde_json|kotlinx|KSerializer|MofuJSON|JSONDecoder|MofuControl/)
-  assert.equal(body.split('Unicode Emoji ' + emojiVersion).length, 2, 'Expected one shared table in ' + file)
+  assert.doesNotMatch(body, /json|kotlinx|Codable|MofuCodec|MofuControl|Unicode Emoji/, file)
 }
 
 const expected = run(process.execPath, root + '/edit.ts', ...args)
@@ -32,12 +30,11 @@ function check(language, file) {
   assert.equal(run(file, ...args), expected, language)
 }
 run('swiftc', '-swift-version', '6', '-warnings-as-errors', out + '/Models.swift', root + '/native/main.swift',
-  '-o', bin + '/swift')
+  ...buildSwiftPackage(), '-o', bin + '/swift')
 check('Swift', bin + '/swift')
-const rust = ['--edition', '2024', '-D', 'warnings']
-run('rustc', ...rust, '--crate-name', 'models', '--crate-type', 'lib', out + '/models.rs', '--out-dir', bin)
-run('rustc', ...rust, '--extern', 'models=' + bin + '/libmodels.rlib', root + '/native/main.rs', '-o', bin + '/rust')
-check('Rust', bin + '/rust')
+run('cargo', 'build', '--quiet', '--offline', '--locked', '--manifest-path', 'tests/native/rust/Cargo.toml',
+  '--target-dir', '.build/cargo-direct', '-p', 'direct', '--bin', 'reactions')
+check('Rust', '.build/cargo-direct/debug/reactions')
 run('gradle', '-q', '--console=plain', '-p', 'tests/native/kotlin', '-Pmode=reactions', 'installDist')
 check('Kotlin', '.build/kotlin/reactions/install/mofu-schema-conformance/bin/mofu-schema-conformance')
 

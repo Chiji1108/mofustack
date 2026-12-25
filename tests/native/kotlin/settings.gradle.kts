@@ -6,3 +6,5 @@ pluginManagement {
 }
 
 rootProject.name = "mofu-schema-conformance"
+
+includeBuild("../../../native/kotlin")

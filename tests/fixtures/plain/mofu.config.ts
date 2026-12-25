@@ -6,5 +6,6 @@ export default defineConfig({
   codecs: false,
   ordering: true,
   kotlinPackage: 'dev.mofustack.receipts',
+  rustCrate: 'receipt-models',
   outDir: '../../../.build/conformance/plain',
 })

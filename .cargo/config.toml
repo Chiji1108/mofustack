@@ -1,0 +1,3 @@
+# Generated crates depend on the released mofu-schema. Inside this repository they use the source next to them.
+[patch.crates-io]
+mofu-schema = { path = "native/rust" }

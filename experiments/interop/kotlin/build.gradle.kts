@@ -6,7 +6,7 @@ plugins {
 repositories { mavenCentral() }
 
 dependencies {
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("dev.mofustack:mofu-schema:0.0.0")
     implementation("com.google.protobuf:protobuf-java:4.36.2")
     implementation("org.xerial:sqlite-jdbc:3.55.0.0")
 }

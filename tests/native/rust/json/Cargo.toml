@@ -1,0 +1,25 @@
+[package]
+name = "conformance"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mofu-schema = "=0.0.0"
+serde = "1"
+serde_json = "1"
+
+[[bin]]
+name = "conformance"
+path = "src/main.rs"
+
+[[bin]]
+name = "enum_only"
+path = "src/enum_only.rs"
+
+[[bin]]
+name = "profile"
+path = "../../../../examples/profile/native/main.rs"

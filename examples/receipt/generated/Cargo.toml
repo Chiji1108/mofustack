@@ -11,5 +11,4 @@ autobins = false
 path = "models.rs"
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["float_roundtrip"] }
+mofu-schema = "=0.0.0"

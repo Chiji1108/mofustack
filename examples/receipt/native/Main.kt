@@ -1,4 +1,5 @@
 import dev.mofustack.receipts.*
+import dev.mofustack.schema.*
 
 fun main() {
     val ticket = byteArrayOf(0, -1, -128)
@@ -30,6 +31,10 @@ fun main() {
     check(changed.changedFields(receipt) == listOf("title", "paid", "memo"))
     check(!Receipt.Fields.memo.sameValue(MofuField.Missing, MofuField.Value(null)))
     check(Receipt.Fields.opens.sameValue("09:00", "09:00:00"))
+    // A missing memo comes before null, then text in the order of its code points.
+    val memos = listOf(MofuField.Value("🐾"), MofuField.Value("\uFF01"), MofuField.Value(null), MofuField.Missing)
+    val sorted = memos.map { receipt.copy(memo = it) }.sortedWith(Receipt.OrderBy.memo).map { it.memo }
+    check(sorted == memos.reversed())
     val before = MofuInstant.ofEpochSecond(-1, 999_999_999).getOrThrow()
     check(before.toString() == "1969-12-31T23:59:59.999999999Z")
     check(before.exactEpochMilliseconds == null && before.floorEpochMilliseconds == -1L)

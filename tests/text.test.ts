@@ -111,8 +111,7 @@ test('ordinary browser bundles and native files omit the emoji table and unrelat
   for (const example of ['profile', 'workshop', 'receipt']) {
     for (const file of ['Models.swift', 'Models.kt', 'models.rs']) {
       const body = readFileSync(`examples/${example}/generated/${file}`, 'utf8')
-      assert.doesNotMatch(body, /Unicode Emoji|MOFU_EMOJI|MofuEmoji|format\.emoji|format\.ipv4|format\.hostname|format\.ulid/)
-      if (example !== 'workshop') assert.doesNotMatch(body, /format\.email|format\.url/)
+      assert.doesNotMatch(body, /Unicode Emoji|emoji/i)
       if (example === 'profile') assert.doesNotMatch(body, /MofuEditor|MofuControl|MofuDraft|MofuDecimal/)
     }
   }

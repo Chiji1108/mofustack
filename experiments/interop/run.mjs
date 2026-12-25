@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildSwiftPackage } from '../../scripts/swift.mjs'
 
+process.chdir(fileURLToPath(new URL('../..', import.meta.url)))
+const library = buildSwiftPackage(resolve('.build/swift'))
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const run = (file, ...args) => execFileSync(file, args, { stdio: 'inherit' })
 const node = (...args) => run(process.execPath, ...args)
@@ -19,7 +22,7 @@ if (!bindings.every(file => existsSync(file))) {
 run('cargo', 'build', '-q', ...manifest, '--bin', 'mofu-interop-experiment')
 run('../../node_modules/.bin/tsc', '-p', 'tsconfig.json')
 run('swiftc', '-swift-version', '6', '-warnings-as-errors', '../../examples/receipt/generated/Models.swift',
-  'swift/main.swift', '-o', 'build/swift')
+  'swift/main.swift', ...library, '-o', 'build/swift')
 run('gradle', '--console=plain', '-q', '-p', 'kotlin', 'installDist')
 const work = mkdtempSync(resolve('build/trip-'))
 let ok = false

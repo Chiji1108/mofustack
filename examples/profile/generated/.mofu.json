@@ -1,11 +1,11 @@
 {
   "version": 1,
   "files": {
-    "Cargo.toml": "eeafa01b8b180cc57d98f5e4d4bd99ac17b0e276764c4a6d44464302510efa7a",
-    "Models.kt": "5b558e55c189146785acc9b8865150b5d323369fc57a9a277aff1dadd24d4e92",
-    "Models.swift": "7e9189ec5bd91e1d5f6752bf6116f0fe3d7e96c1cffbb80ce061bd8dec0ba987",
+    "Cargo.toml": "2590955878e33cd44e3f3dd5cfa2d627619ecc8e779911c561a911c28e3f7db4",
+    "Models.kt": "d82330a07e7af9ce84339f52067da44a2e1424a2f4389352ae3e973dc3905fd1",
+    "Models.swift": "29a95001c200054657d95447e708411b1615450440c4b3c9fb3cce1aa170eaa7",
     "Profile.schema.json": "4cf8a5dabd069ff52494823c16b494dd24d43e5bf40ab262b35d794d3a93de1f",
-    "models.rs": "0030ea150aa97a667148461cd062e78fa022909aff2ba89a936a6689a77b6f4d",
+    "models.rs": "c78a44f30f68600c59e8427e352383058cc53eb4b885caa749b6cb19033b6aa7",
     "schema.ir.json": "51954019e7f4e3dec29770bea1359f32caa338994154e0c4fdef52f8304a7234"
   }
 }

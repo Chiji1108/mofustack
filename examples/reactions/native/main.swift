@@ -1,3 +1,5 @@
+import MofuSchema
+
 let topic = MofuText.normalize("　Print-Club ", .trim, .asciiLower)
 precondition(Channel.Fields.topic.validate(topic).isEmpty)
 let imported = try Avatar(icon: "❤").validated()

@@ -102,7 +102,7 @@ Each local archive includes a small runnable example. See the guides for [Schema
 
 ## Use native types directly
 
-Set `codecs: false` in `mofu.config.ts` for validation without third-party native libraries. The [checked-in Workshop](../examples/workshop/generated) uses this setting. It includes generated field descriptors, raw text controls and model validation.
+Set `codecs: false` in `mofu.config.ts` if your native code does not read or write JSON. The [checked-in Workshop](../examples/workshop/generated) uses this setting. It includes generated field descriptors, raw text controls and model validation.
 
 ```ts
 import { defineConfig } from '@mofustack/cli'
@@ -113,9 +113,41 @@ export default defineConfig({
 })
 ```
 
-Include `Models.swift` in your Swift 6 target. A SwiftUI `TextField` can bind directly to `$draft.capacity`.
+A generated file holds your models. What all of them share, such as `MofuIssue` and the checks behind `email()`, comes from one library for each language. Add it to your app once. Give it the version of the CLI that generated the files. The libraries are unpublished too, so the examples take them from the checkout that contains `my-app`.
+
+| | Library | Smallest target |
+| --- | --- | --- |
+| Swift | [`MofuSchema`](../native/swift) in the package at the root of this repository | Swift 6.1 compiler, iOS 13, macOS 10.15 |
+| Kotlin | [`dev.mofustack:mofu-schema`](../native/kotlin) with `kotlinx-serialization-json` | Kotlin 2.3 compiler, JVM 11, Android API 26 |
+| Rust | [`mofu-schema`](../native/rust), with `serde` only if you keep the codecs | Rust 1.88 |
+
+### Swift
+
+In Xcode, choose *File › Add Package Dependencies › Add Local* and select the checkout. Then add `Models.swift` to your target. This `Package.swift` does the same.
 
 ```swift
+// swift-tools-version: 6.1
+import PackageDescription
+
+let package = Package(
+    name: "MyApp",
+    platforms: [.macOS(.v13)],
+    dependencies: [.package(name: "mofustack", path: "..")],
+    targets: [
+        .executableTarget(
+            name: "MyApp",
+            dependencies: [.product(name: "MofuSchema", package: "mofustack")],
+            path: ".",
+            sources: ["main.swift", "generated/Models.swift"])
+    ]
+)
+```
+
+A SwiftUI `TextField` can bind directly to `$draft.capacity`.
+
+```swift
+import MofuSchema
+
 func edit(_ current: Event, text: String) throws(MofuValidationError) -> Event {
     var draft = EventForm(current)
     draft.capacity = text
@@ -123,7 +155,19 @@ func edit(_ current: Event, text: String) throws(MofuValidationError) -> Event {
 }
 ```
 
-Place `Models.kt` in your Kotlin source set. The package defaults to `dev.mofustack.generated`. Change `kotlinPackage` in the config if needed.
+### Kotlin
+
+Add the checkout to `settings.gradle.kts` and the library to `build.gradle.kts`. Place `Models.kt` in your Kotlin source set.
+
+```kts
+includeBuild("../native/kotlin")
+```
+
+```kts
+dependencies { implementation("dev.mofustack:mofu-schema:0.0.0") }
+```
+
+The package of the models defaults to `dev.mofustack.generated`. Change `kotlinPackage` in the config if needed. Import `dev.mofustack.schema.*` for shared types such as `MofuIssue`.
 
 ```kt
 import dev.mofustack.generated.*
@@ -132,14 +176,19 @@ fun edit(current: Event, text: String): Result<Event> =
     EventForm(current).copy(capacity = text).validated()
 ```
 
-Add the generated crate as a local [Cargo path dependency](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies) in your application's `Cargo.toml`. The path is relative to that file.
+### Rust
+
+Add the generated crate as a local [Cargo path dependency](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies) in your application's `Cargo.toml`. It depends on the library by itself. The patch only tells Cargo to look in the checkout. The paths are relative to that file.
 
 ```toml
 [dependencies]
 mofu-models = { path = "generated" }
+
+[patch.crates-io]
+mofu-schema = { path = "../native/rust" }
 ```
 
-Import the generated types directly. Borrow for live validation and consume the draft when ready.
+The generated crate also exports the shared types. Borrow for live validation and consume the draft when ready.
 
 ```rust
 use mofu_models::{Event, EventForm, MofuValidationError};
@@ -181,6 +230,6 @@ Swift and Kotlin return issue lists from `validate`. Rust returns a `Result` wit
 
 ## Generate and verify
 
-The default `codecs: true` enables [Swift Codable](../examples/profile/native/main.swift), [Kotlin serialization](../examples/profile/native/Main.kt) with [kotlinx-serialization-json](../tests/native/kotlin/build.gradle.kts), and [Rust serde](../examples/profile/native/main.rs) with [serde_json](../examples/receipt/generated/Cargo.toml). For `number()` the generated crate enables [float_roundtrip](https://docs.rs/crate/serde_json/latest/features#float_roundtrip). If you choose `rustCrate: null` and include `models.rs` as a module, enable that feature in your own manifest. Use a different `rustCrate` name for each generated package in one project. All validation runs on device. The [JSON Schema projection](../examples/workshop/generated/Workshop.schema.json) describes structure, while Mofu checks annotated rules such as comparisons.
+The default `codecs: true` enables [Swift Codable](../examples/profile/native/main.swift), [Kotlin serialization](../examples/profile/native/Main.kt) and [Rust serde](../examples/profile/native/main.rs). The libraries bring `kotlinx-serialization-json` and `serde_json` with them. The Rust one also enables [float_roundtrip](https://docs.rs/crate/serde_json/latest/features#float_roundtrip), which `number()` needs. If you choose `rustCrate: null` and include `models.rs` as a module, copy the `mofu-schema` line of a [generated manifest](../examples/receipt/generated/Cargo.toml) into your own. Use a different `rustCrate` name for each generated package in one project. All validation runs on device. The [JSON Schema projection](../examples/workshop/generated/Workshop.schema.json) describes structure, while Mofu checks annotated rules such as comparisons.
 
-Run `npm run generate` in the checkout to refresh Profile, Workshop and Receipt. `npm run check` detects stale, missing or obsolete output. `npm test` covers TypeScript, interoperability and CLI behavior. `npm run verify` also compiles and runs Swift, Kotlin/JVM and Rust against the [shared cases](../tests/vectors.ts). `npm run verify:interop` adds a separate [SQLite and Protobuf experiment](../experiments/interop/README.md). Native tests need Swift 6, Gradle, a JDK and Rust with Cargo. The optional [editor tests](editors.md) exercise browsers, an iOS simulator and an Android emulator.
+Run `npm run generate` in the checkout to refresh Profile, Workshop and Receipt. `npm run check` detects stale, missing or obsolete output. `npm test` covers TypeScript, interoperability and CLI behavior. `npm run verify` also compiles and runs Swift, Kotlin/JVM and Rust against the [shared cases](../tests/vectors.ts). `npm run verify:interop` adds a separate [SQLite and Protobuf experiment](../experiments/interop/README.md). Native tests need Swift 6.1 or later, Gradle, a JDK and Rust with Cargo. The optional [editor tests](editors.md) exercise browsers, an iOS simulator and an Android emulator.

@@ -1,18 +1,18 @@
 {
   "version": 1,
   "files": {
-    "Cargo.toml": "f0e0d125a645d270bc43581bfde1c0bf3e9e22d8b05a732fb4e28c0ca7afa58e",
+    "Cargo.toml": "500670000428e30713ff4b31744cdd8df7b6e53dbd58037cd9e8e407533dd76d",
     "Event.schema.json": "57f77c89786b399866ff94725d9a99d262492f93be63e561c3983f379cc1c6d7",
     "Invitation.schema.json": "a5aef29f75fc14257d1a84155169283cf90a03e59749cf7a3acc7c8729cc585b",
     "Member.schema.json": "6c4f4fe9cdc9f7309802aba3570c91f696b0a7691e170fa0346a2c4736055209",
     "MemberId.schema.json": "e18c468c759c2f5010d24bc13af4821703a55b901c86e464958004465d61badd",
-    "Models.kt": "66d28886737c9e49c0d18e9eab3e76b0643544a590a6d54f5098d1679a4f28c0",
-    "Models.swift": "cf4d6f63489ee81459645147fcb491fb25b7dc8688213b219b2a471522ca73c8",
+    "Models.kt": "d244e3fee157f8a8d967e40249b667f26874651521d62c44782fd94821ffee0e",
+    "Models.swift": "0ea13878635bb7649c677857c75763433771ed8adeda25c40ac6490b5c385c47",
     "Session.schema.json": "35cfe5d9a4f273cb8e679bdd5498a4c78460ccb9e2dbaeb888866c587551862e",
     "Venue.schema.json": "6dcaa51690317463ca0dd141cfe3ca0c8cb1d41a64e3c49cb0ab42573728bbd9",
     "Workshop.schema.json": "b43d838cf14592d30b655ab582819b4bfe2fd4fbba2ca437a440b609c28f4629",
     "WorkshopPatch.schema.json": "6c44f16149cc4c7e5f419fe3590daa2507c28c2951f7b4b93928812b2d09af47",
-    "models.rs": "8e71aff1081ab5c3c6bb4e970a3f8f4f8792abe6415df3d97a059a7a2aea1703",
+    "models.rs": "070fed2af180a111ba79affee8ae8d36428cd1330711dc49c777fb713871251f",
     "schema.ir.json": "bad365c60c76e60de29854d03201079edbcd6ee037315b5a9e9045dec01c9659"
   }
 }

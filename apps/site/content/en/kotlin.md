@@ -2,9 +2,21 @@
 
 Use a Kotlin data class and a text draft in a JVM or Android application.
 
-## Add Models.kt [#setup]
+## Add the library and Models.kt [#setup]
 
-Generate [Event and EventForm](/docs/generate#model). Place `generated/Models.kt` in your Kotlin source set. The example imports the default package. Adjust the import if you set `kotlinPackage`.
+Generate [Event and EventForm](/docs/generate#model). Place `generated/Models.kt` in your Kotlin source set. Name the source checkout in `settings.gradle.kts`.
+
+```kts
+includeBuild("../native/kotlin")
+```
+
+Add the dependency to `build.gradle.kts`.
+
+```kts
+dependencies { implementation("dev.mofustack:mofu-schema:0.0.0") }
+```
+
+You need a Kotlin 2.3 compiler or later. Apps run on JVM 11 and Android 8.0 (API 26) or later. The example imports the default package. Adjust the import if you set `kotlinPackage`. Import shared types such as `MofuIssue` from `dev.mofustack.schema.*`.
 
 ## Keep the edit in a copy [#edit]
 
@@ -30,4 +42,4 @@ Use `validate()` for the complete issue list. `Event.Fields.capacity.issuesIn(is
 
 ## Enable JSON [#json]
 
-With `codecs: true` add `kotlinx-serialization-json` to the application. Read new input with `Json.decodeFromString(Event, text)`. Apply `plugin.serialization` in the application to write `Json.decodeFromString<Event>(text)` or to use generated models inside your own `@Serializable` classes. Read a saved model with `Event.restore(element)` where `element` is a `JsonElement`. Keep the generated files and library versions together in your build.
+Set `codecs: true` and regenerate. `kotlinx-serialization-json` comes with the Mofu Schema library. Read new input with `Json.decodeFromString(Event, text)`. Apply `plugin.serialization` in the application to write `Json.decodeFromString<Event>(text)` or to use generated models inside your own `@Serializable` classes. Read a saved model with `Event.restore(element)` where `element` is a `JsonElement`.

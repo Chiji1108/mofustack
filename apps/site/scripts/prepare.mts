@@ -49,15 +49,6 @@ for (const { slug, path, hex } of [siTypescript, siKotlin, siSwift, siRust]) {
 }
 
 await icons()
-const templates = '../../packages/cli/native'
-const native = Object.fromEntries(
-  readdirSync(templates)
-    .sort()
-    .filter((n) => /\.(swift|kt|rs)$/.test(n))
-    .map((n) => [n, read(templates + '/' + n)]),
-)
-save('templates', native)
-
 const types: Record<string, string> = {}
 for (const name of ['schema', 'forms']) {
   const path = '../../packages/' + name + '/dist'
@@ -100,7 +91,7 @@ save('recipes', { schema: codeSample(recipes.schema, 'ts'), forms: codeSample(re
 const example = samples.profile.source
 const { values, moduleText } = declarations(example)
 const ir = toIR(values)
-const files = emit(ir, languages, config, (file) => native[file]!)
+const files = emit(ir, languages, config)
 const signature = (file: string, start: string, end: string, close: string) => {
   const text = files.get(file)!
   const first = text.indexOf(start)
@@ -111,7 +102,10 @@ const signature = (file: string, start: string, end: string, close: string) => {
 save('profile-files', Object.fromEntries(languages.map((target) => [target, files.get(nativeFiles[target])!])))
 save('profile', {
   typescript: { ...codeSample(example, 'ts'), code: moduleText },
-  swift: codeSample(signature(nativeFiles.swift, 'public struct Profile', '\n\n', '\n    // …\n}'), 'swift'),
+  swift: codeSample(
+    signature(nativeFiles.swift, 'public nonisolated struct Profile', '\n\n', '\n    // …\n}'),
+    'swift',
+  ),
   kotlin: codeSample(signature(nativeFiles.kotlin, 'data class Profile(', ') {', ') {\n    // …\n}'), 'kotlin'),
   rust: codeSample(signature(nativeFiles.rust, 'pub struct Profile', '\n}', '\n}'), 'rust'),
 })
@@ -162,7 +156,8 @@ for (const lang of locales) {
           languages
             .map((language) => {
               const guide = read(`content/${lang}/${language}.md`)
-              const lines = guide.split(String.fromCharCode(96).repeat(3))
+              const edit = guide.slice(guide.indexOf('[#edit]'))
+              const lines = edit.split(String.fromCharCode(96).repeat(3))
               const block = lines.find((s) => s.startsWith(language + '\n'))
               if (!block) throw new Error('Missing example in ' + language)
               const marker = String.fromCharCode(96).repeat(3)
@@ -303,4 +298,4 @@ write(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pairs.join('\n')}\n</urlset>\n`,
 )
 highlighter.dispose()
-console.log(`Prepared ${urls.length} pages, native templates, Markdown and local search indexes.`)
+console.log(`Prepared ${urls.length} pages, Markdown and local search indexes.`)

@@ -43,10 +43,10 @@ POSE=forms RES=468 SAMPLES=25 OUT="$PWD/.build/wink.png" .build/art/bin/python b
 
 ## サイトとコード生成器の境界
 
-1. [準備処理](scripts/prepare.mts)がドキュメント、ネイティブ用テンプレート、型宣言、検索用データを作ります。[Fumadocs](https://www.fumadocs.dev/docs/tanstack-start) の見出し、GFM、文書構造プラグインを使い、目次の追従には Fumadocs UI と Core を使います。検索は言語ごとの静的 JSON を開いたときだけ取得し、端末内で照合します。
+1. [準備処理](scripts/prepare.mts)がドキュメント、型宣言、検索用データを作ります。[Fumadocs](https://www.fumadocs.dev/docs/tanstack-start) の見出し、GFM、文書構造プラグインを使い、目次の追従には Fumadocs UI と Core を使います。検索は言語ごとの静的 JSON を開いたときだけ取得し、端末内で照合します。
 2. [TanStack Start](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering) が全 URL をビルド時にレンダリングします。トップやガイドは本文を含む HTML を返し、テーマ、コピー、フォーム、検索、エディターには React を使います。Web フォント、検索、コード生成に外部サービスは不要です。
 3. Playground は [CodeMirror](src/play/editor.tsx) を遅延読み込みします。[Babel の構文解析器](https://babeljs.io/docs/babel-parser)でテキストを構文木にし、[許可した宣言](src/play/declarations.ts)だけから実際の Mofu Schema と Mofu Forms のオブジェクトを作ります。名前付きインポートは固定の対応表で照合します。`type X = Infer<typeof Model>` と `Input` を許可します。利用者の関数の実行、ネットワークからのモジュール読み込み、`eval` はありません。
-4. [生成処理](src/play/engine.ts)は `toIR` と [CLI の共通 emitter](../../packages/cli/src/emit/portable.ts) を使います。CLI はディスク、ブラウザーはビルド済みの静的データからテンプレートを取得します。生成ファイルを CLI とバイト単位で比較します。単独のスカラー型は検証、型、JSON Schema で試せます。ネイティブのファイルを生成するにはオブジェクトなどの名前付き宣言を使います。
+4. [生成処理](src/play/engine.ts)は `toIR` と [CLI の共通 emitter](../../packages/cli/src/emit/index.ts) を使います。生成器はファイルを読まないので、ブラウザーでも同じコードが動きます。生成ファイルを CLI とバイト単位で比較します。単独のスカラー型は検証、型、JSON Schema で試せます。ネイティブのファイルを生成するにはオブジェクトなどの名前付き宣言を使います。
 5. 「型」を開いたときにだけ [TypeScript の Worker](src/play/inference.ts) を起動します。ブラウザーの推論は TypeScript 6.0.3 の JavaScript API と、同梱した標準ライブラリ・Schema・Forms の型定義を使います。プロジェクトの型検査は TypeScript 7.1.2 です。サンプルとダウンロード可能な推論結果の両方をコンパイルします。
 
 ### 保護範囲とコスト

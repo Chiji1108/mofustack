@@ -1,4 +1,5 @@
 import dev.mofustack.reactions.*
+import dev.mofustack.schema.*
 
 fun main(args: Array<String>) {
     val topic = MofuText.normalize("　Print-Club ", MofuText.TRIM, MofuText.ASCII_LOWER)

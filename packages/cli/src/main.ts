@@ -14,9 +14,10 @@ mofu generate [--config FILE]   Generate models, validators and Schema IR
 mofu generate --check           Report stale, missing or obsolete outputs without writing
 
 Run mofu generate after editing your schema. Paths are relative to mofu.config.ts.
-Choose swift, kotlin, rust or json-schema in targets. Set codecs: false for native
-validation without JSON libraries. Rust includes a local Cargo.toml by default.
-Set rustCrate: null for models.rs alone, or targets: [] for just the IR.`
+Choose swift, kotlin, rust or json-schema in targets. Native models use the Mofu
+Schema library for their language. Set codecs: false to leave out JSON support.
+Rust includes a local Cargo.toml by default. Set rustCrate: null for models.rs
+alone, or targets: [] for just the IR.`
 
 function init() {
   const files = ['mofu.schema.ts', 'mofu.config.ts']

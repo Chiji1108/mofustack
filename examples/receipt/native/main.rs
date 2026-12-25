@@ -1,4 +1,4 @@
-use models::*;
+use receipt_models::*;
 
 fn main() -> Result<(), MofuValidationError> {
     let receipt = Receipt {
@@ -49,6 +49,22 @@ fn main() -> Result<(), MofuValidationError> {
     assert_eq!(changed.changed_fields(&receipt), ["title", "paid", "memo"]);
     assert!(!Receipt::MEMO.same_value(&MofuField::Missing, &MofuField::Value(None)));
     assert!(Receipt::OPENS.same_value("09:00", "09:00:00"));
+    // A missing memo comes before null, then text in the order of its code points.
+    let text = |s: &str| MofuField::Value(Some(s.to_owned()));
+    let memos = [
+        MofuField::Missing,
+        MofuField::Value(None),
+        text("\u{FF01}"),
+        text("🐾"),
+    ];
+    let mut receipts: Vec<_> = (memos.iter().rev())
+        .map(|memo| Receipt {
+            memo: memo.clone(),
+            ..receipt.clone()
+        })
+        .collect();
+    receipts.sort_by(Receipt::by_memo);
+    assert!(receipts.iter().map(|r| &r.memo).eq(&memos));
     let before = MofuInstant::new(-1, 999_999_999)?;
     assert_eq!(before.to_string(), "1969-12-31T23:59:59.999999999Z");
     assert_eq!(before.exact_epoch_milliseconds(), None);

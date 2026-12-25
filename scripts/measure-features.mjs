@@ -7,6 +7,7 @@ import { buildSync, version } from 'esbuild'
 import { emoji, object, text } from '@mofustack/schema'
 import { emojiData, emojiVersion, toIR } from '@mofustack/schema/ir'
 import { emit } from '../packages/cli/dist/emit/index.js'
+import { buildSwiftPackage } from './swift.mjs'
 
 const root = '.build/payloads'
 mkdirSync(root, { recursive: true })
@@ -60,27 +61,21 @@ for (const [feature, body] of Object.entries(bundles)) {
 console.table(browser)
 
 const native = []
+const library = buildSwiftPackage(root + '/package', ['-Osize'])
+const strip = ['-Xlinker', '-dead_strip', '-Xlinker', '-S', '-Xlinker', '-x']
 for (const [mode, rule] of [['sizeText', text()], ['sizeEmoji', emoji()]]) {
   const folder = root + '/' + mode
-  mkdirSync(folder, { recursive: true })
+  mkdirSync(folder + '/app', { recursive: true })
   const files = emit(toIR({ Avatar: object({ icon: rule }) }), ['swift', 'kotlin', 'rust'],
-    { codecs: false, ordering: false, kotlinPackage: 'dev.test.sizes' })
+    { codecs: false, ordering: false, kotlinPackage: 'dev.test.sizes', rustCrate: 'models' })
   for (const [name, source] of files) {
-    if (name.endsWith('.json') || name === 'Cargo.toml') {
-      assert(!source.includes(emojiData.slice(0, 70)))
-      assert(!source.includes('Unicode Emoji'))
-      if (name === 'Cargo.toml') assert.doesNotMatch(source, /serde/)
-      continue
-    }
-    assert.equal(source.includes('Unicode Emoji'), mode === 'sizeEmoji', name)
-    assert.doesNotMatch(source, /MofuEditor|MofuDraft|MofuControl/)
+    assert(!source.includes(emojiData.slice(0, 70)))
+    assert.doesNotMatch(source, /Unicode Emoji|serde|MofuEditor|MofuDraft|MofuControl/)
     writeFileSync(folder + '/' + name, source)
   }
 
   function measure(language, file, artifact, build, program = artifact) {
-    const start = performance.now()
     command(...build)
-    const buildMs = Math.round(performance.now() - start)
     assert.equal(command(program, '👨‍👩‍👧‍👦'), 'true')
     assert.equal(command(program, '🐾🐾'), String(mode === 'sizeText'))
     const source = files.get(file)
@@ -88,26 +83,41 @@ for (const [mode, rule] of [['sizeText', text()], ['sizeEmoji', emoji()]]) {
     const textSections = process.platform === 'darwin' && language !== 'Kotlin'
       ? Number(command('size', '-m', artifact).match(/Segment __TEXT:[\s\S]*?\btotal (\d+)/)?.[1]) : null
     if (textSections !== null) assert(Number.isSafeInteger(textSections))
-    native.push({ language, mode, source: bytes(source), gzip: gzip(source), artifact: size(artifact), textSections, buildMs })
+    native.push({ language, mode, source: bytes(source), gzip: gzip(source), artifact: size(artifact), textSections })
   }
 
   writeFileSync(folder + '/main.swift', 'print(Avatar(icon: CommandLine.arguments[1]).validate().isEmpty)\n')
   measure('Swift', 'Models.swift', folder + '/swift', ['swiftc', '-swift-version', '6', '-warnings-as-errors',
-    '-Osize', '-whole-module-optimization', folder + '/Models.swift', folder + '/main.swift', '-o', folder + '/swift'])
-  writeFileSync(folder + '/main.rs', `pub mod models;
-fn main() {
+    '-Osize', '-whole-module-optimization', folder + '/Models.swift', folder + '/main.swift', ...library, ...strip, '-o', folder + '/swift'])
+  writeFileSync(folder + '/app/main.rs', `fn main() {
     let icon = std::env::args().nth(1).unwrap();
     println!("{}", models::Avatar { icon }.validate().is_ok());
 }
 `)
-  measure('Rust', 'models.rs', folder + '/rust', ['rustc', '--edition', '2024', '-D', 'warnings',
-    '-C', 'opt-level=s', '-C', 'strip=symbols', folder + '/main.rs', '-o', folder + '/rust'])
+  writeFileSync(folder + '/app/Cargo.toml', `[package]
+name = "${mode.toLowerCase()}"
+version = "0.0.0"
+edition = "2024"
+
+[[bin]]
+name = "${mode.toLowerCase()}"
+path = "main.rs"
+
+[dependencies]
+models = { path = ".." }
+
+[profile.release]
+opt-level = "s"
+strip = "symbols"
+`)
+  measure('Rust', 'models.rs', '.build/cargo-size/release/' + mode.toLowerCase(), ['cargo', 'build', '--quiet', '--offline',
+    '--release', '--manifest-path', folder + '/app/Cargo.toml', '--target-dir', '.build/cargo-size'])
   writeFileSync(folder + '/Main.kt', `import dev.test.sizes.Avatar
 fun main(args: Array<String>) = println(Avatar(args[0]).validate().isEmpty())
 `)
   const install = '.build/kotlin/' + mode + '/install/mofu-schema-conformance'
   measure('Kotlin', 'Models.kt', install + '/lib/mofu-schema-conformance.jar',
-    ['gradle', '-q', '--console=plain', '-p', 'tests/native/kotlin', '-Pmode=' + mode, '--rerun-tasks', 'installDist'],
+    ['gradle', '-q', '--console=plain', '-p', 'tests/native/kotlin', '-Pmode=' + mode, 'installDist'],
     install + '/bin/mofu-schema-conformance')
 }
 console.table(native)

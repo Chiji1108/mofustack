@@ -14,7 +14,7 @@ Read the application types and wire representations side by side. A validated va
 | `uint64` | bigint | UInt64 | ULong | u64 | string |
 | `bigInteger` | bigint | MofuBigInteger | BigInteger | MofuBigInteger | string |
 | `number` | number | Double | Double | f64 | number |
-| `decimal(10, 2)` | `Decimal<10, 2>` | MofuDecimal10x2 | MofuDecimal10x2 | `MofuDecimal<10, 2>` | string |
+| `decimal(10, 2)` | `Decimal<10, 2>` | `MofuDecimal<_10, _2>` | MofuDecimal10x2 | `MofuDecimal<10, 2>` | string |
 | `date`, `time`, `dateTime` | string | String | String | String | string |
 | `instant` | Instant | MofuInstant | MofuInstant | MofuInstant | string |
 | `bytes` | Uint8Array | Data | MofuBytes | `Vec<u8>` | Base64 |

@@ -28,7 +28,7 @@ export const EventForm = form(Event)
 
 ## Create mofu.config.ts [#config]
 
-This configuration generates models and validators that need no third-party JSON libraries. The examples below use these settings.
+This configuration generates models and validators without JSON support. The examples below use these settings.
 
 ```ts
 import { defineConfig } from '@mofustack/cli'
@@ -46,7 +46,9 @@ npm exec --offline -- mofu generate
 npm exec --offline -- mofu generate --check
 ```
 
-Open `generated/`. Follow the [Swift](/docs/swift), [Kotlin](/docs/kotlin), or [Rust](/docs/rust) guide. The directory also includes `schema.ir.json`, `Event.schema.json`, and a manifest. Keep the manifest with the generated files. The second command fails on missing, stale, or obsolete output and leaves the files untouched.
+Open `generated/`. Follow the [Swift](/docs/swift), [Kotlin](/docs/kotlin), or [Rust](/docs/rust) guide. Each file holds only the models you declared. What they share, such as the issue type and the checks behind `email()`, comes from one Mofu Schema library for each language. Give the library the version of the CLI that generated the files. The second line of each file names both.
+
+The directory also includes `schema.ir.json`, `Event.schema.json`, and a manifest. Keep the manifest with the generated files. The second command fails on missing, stale, or obsolete output and leaves the files untouched.
 
 ## Validate an edit [#try]
 

@@ -1,6 +1,6 @@
 import { json, formatIssue, type Schema, type Issue } from '@mofustack/schema'
 import { toIR } from '@mofustack/schema/ir'
-import { emit, type TemplateReader } from '@mofustack/cli/emit'
+import { emit } from '@mofustack/cli/emit'
 import { declarations, DeclarationError } from './declarations.ts'
 import { config, nativeFiles, type Native } from './catalog.ts'
 import { limits } from './syntax.ts'
@@ -46,7 +46,7 @@ function display(value: unknown, depth = 0): string {
   return open + '\n' + body + '\n' + '  '.repeat(depth) + end
 }
 
-export function run(request: RequestData, template: TemplateReader): Answer {
+export function run(request: RequestData): Answer {
   const { source, lang, view, input, codecs, order } = request
   const { t } = localize(lang)
   try {
@@ -98,7 +98,7 @@ export function run(request: RequestData, template: TemplateReader): Answer {
       return { ...info, type: 'file', filename: model + '.schema.json', text }
     }
     const target = view === 'cargo' ? 'rust' : view === 'json' ? 'json-schema' : view
-    const result = emit(ir, target === 'ir' ? [] : [target], { ...config, codecs, ordering: order }, template)
+    const result = emit(ir, target === 'ir' ? [] : [target], { ...config, codecs, ordering: order })
     const filename =
       view === 'json'
         ? model + '.schema.json'

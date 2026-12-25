@@ -2,9 +2,21 @@
 
 JVM アプリや Android アプリで、データクラスと文字列の下書きを使います。
 
-## Models.kt を追加する [#setup]
+## ライブラリと Models.kt を追加する [#setup]
 
-[Event と EventForm](/docs/generate#model) を生成し、`generated/Models.kt` を Kotlin のソースセットに入れます。例は既定のパッケージ名です。`kotlinPackage` を指定した場合は import を変更してください。
+[Event と EventForm](/docs/generate#model) を生成し、`generated/Models.kt` を Kotlin のソースセットに入れます。`settings.gradle.kts` にはソースの場所を書きます。
+
+```kts
+includeBuild("../native/kotlin")
+```
+
+`build.gradle.kts` には依存を追加します。
+
+```kts
+dependencies { implementation("dev.mofustack:mofu-schema:0.0.0") }
+```
+
+Kotlin 2.3 以降のコンパイラーが必要です。アプリは JVM 11 と Android 8.0(API 26)から動きます。例は既定のパッケージ名です。`kotlinPackage` を指定した場合は import を変更してください。`MofuIssue` のような共通の型は `dev.mofustack.schema.*` から読み込みます。
 
 ## コピーに入力を保持する [#edit]
 
@@ -30,4 +42,4 @@ Compose の状態に `EventForm` を持たせます。`onValueChange` で `draft
 
 ## JSON を有効にする [#json]
 
-`codecs: true` の場合は `kotlinx-serialization-json` をアプリに追加します。新規入力は `Json.decodeFromString(Event, text)` で読み込みます。アプリに `plugin.serialization` を適用すると、`Json.decodeFromString<Event>(text)` や、自分の `@Serializable` クラスの中でも生成モデルを使えます。保存済みの `JsonElement` は `Event.restore(element)` で読み取れます。生成ファイルとライブラリのバージョンを合わせて管理してください。
+`codecs: true` に変更して再生成します。`kotlinx-serialization-json` は Mofu Schema のライブラリと一緒に入ります。新規入力は `Json.decodeFromString(Event, text)` で読み込みます。アプリに `plugin.serialization` を適用すると、`Json.decodeFromString<Event>(text)` や、自分の `@Serializable` クラスの中でも生成モデルを使えます。保存済みの `JsonElement` は `Event.restore(element)` で読み取れます。

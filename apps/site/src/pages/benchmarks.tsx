@@ -208,8 +208,8 @@ function Native() {
       </div>
       <p className="note">
         {t(
-          'Each build includes the test app. Swift links dynamically, Rust produces an executable, and the Kotlin JAR excludes the JVM and standard library. These artifact sizes cannot predict app download sizes.',
-          'ビルドはテストアプリ込みで各1回です。Swift は動的リンク、Rust は実行ファイル、Kotlin は JVM と標準ライブラリを含まない JAR です。アプリのダウンロードサイズとは異なります。',
+          'Each build includes the test app. Build times leave out the shared Mofu Schema library. The Swift and Rust executables contain it. The Kotlin JAR leaves it out, along with the JVM and the standard library. These artifact sizes cannot predict app download sizes.',
+          'ビルドはテストアプリ込みで各1回です。時間には Mofu Schema の共有ライブラリを含みません。Swift と Rust の実行ファイルには共有ライブラリが入っています。Kotlin の JAR には共有ライブラリ、JVM、標準ライブラリが入っていません。アプリのダウンロードサイズとは異なります。',
         )}
       </p>
       <a className="inline-link" href={url('/docs/generate#try')}>

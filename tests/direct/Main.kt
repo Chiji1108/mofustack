@@ -1,4 +1,5 @@
 import dev.mofustack.generated.*
+import dev.mofustack.schema.*
 
 fun main() {
     val event = Event(title = "Print club", email = "host@example.org", capacity = 12,

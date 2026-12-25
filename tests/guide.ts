@@ -10,23 +10,48 @@ export function examples(file: string, language: string): string[] {
   return snippets
 }
 
+/** Build the native parts of the guide as three small apps, exactly as a reader would copy them. */
 export function nativeExamples(dir: string) {
   const file = 'docs/quickstart.md'
   mkdirSync(dir, { recursive: true })
+  const write = (name: string, content: string) => writeFileSync(`${dir}/${name}`, content)
+  // The guide keeps its app inside the checkout. This directory is two levels deeper.
+  const located = (content: string) => {
+    const result = content.replace(/"\.\.(?=["/])/g, '"../../..')
+    assert.notEqual(result, content, 'The guide no longer takes a library from the checkout.')
+    return result
+  }
   const [schema, , config] = examples(file, 'ts')
   assert(schema && config)
-  writeFileSync(dir + '/mofu.schema.ts', schema)
-  writeFileSync(dir + '/mofu.config.ts', config)
-  const swift = examples(file, 'swift').join('\n')
-  writeFileSync(dir + '/main.swift', swift + `
+  write('mofu.schema.ts', schema)
+  write('mofu.config.ts', config)
+
+  const [manifest, swift] = examples(file, 'swift')
+  assert(manifest && swift)
+  write('Package.swift', located(manifest))
+  write('main.swift', swift + `
 let saved = Event(title: "Print", email: "host@example.org", capacity: 12,
                   startsOn: "2028-03-12", endsOn: "2028-03-14")
 precondition((try? edit(saved, text: "-")) == nil)
 print(try edit(saved, text: "0032").capacity)
 `)
 
-  const kt = examples(file, 'kt').join('\n')
-  writeFileSync(dir + '/Main.kt', kt + `
+  const [settings, build] = examples(file, 'kts')
+  assert(settings && build)
+  write('settings.gradle.kts', `pluginManagement { repositories { mavenCentral(); gradlePluginPortal() } }
+rootProject.name = "quickstart"
+${located(settings)}`)
+  write('build.gradle.kts', `plugins {
+    kotlin("jvm") version "2.4.21"
+    application
+}
+repositories { mavenCentral() }
+layout.buildDirectory.set(layout.projectDirectory.dir("../../kotlin/guide"))
+kotlin.sourceSets.main { kotlin.setSrcDirs(listOf("kotlin", "generated")) }
+application { mainClass.set("MainKt") }
+${build}`)
+  mkdirSync(dir + '/kotlin', { recursive: true })
+  write('kotlin/Main.kt', examples(file, 'kt').join('\n') + `
 fun main() {
     val saved = Event("Print", "host@example.org", 12, "2028-03-12", "2028-03-14")
     check(edit(saved, "-").isFailure)
@@ -34,9 +59,7 @@ fun main() {
 }
 `)
 
-  const rust = examples(file, 'rust').join('\n')
-  const dependencies = examples(file, 'toml').join('\n')
-  writeFileSync(dir + '/Cargo.toml', `[package]
+  write('Cargo.toml', `[package]
 name = "mofu-quickstart"
 version = "0.0.0"
 edition = "2024"
@@ -46,8 +69,8 @@ publish = false
 name = "edit"
 path = "main.rs"
 
-${dependencies}`)
-  writeFileSync(dir + '/main.rs', rust + `
+${located(examples(file, 'toml').join('\n'))}`)
+  write('main.rs', examples(file, 'rust').join('\n') + `
 fn main() -> Result<(), MofuValidationError> {
     let current = Event {
         title: "Print".into(), email: "host@example.org".into(), capacity: 12,

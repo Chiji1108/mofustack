@@ -5,5 +5,6 @@ export default defineConfig({
   targets: ['swift', 'kotlin', 'rust'],
   codecs: false,
   kotlinPackage: 'dev.mofustack.reactions',
+  rustCrate: 'reaction-models',
   outDir: '../../.build/conformance/reactions',
 })

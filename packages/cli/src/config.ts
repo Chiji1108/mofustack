@@ -8,7 +8,7 @@ export interface Config {
   readonly outDir?: string
   /** The versioned IR is always emitted. */
   readonly targets?: readonly Target[]
-  /** Set to false for native models and validation without JSON libraries. Default true. */
+  /** Set to false to leave JSON support out of the native models. Default true. */
   readonly codecs?: boolean
   /** Emit native comparators for sorting validated models by scalar fields. Default false. */
   readonly ordering?: boolean

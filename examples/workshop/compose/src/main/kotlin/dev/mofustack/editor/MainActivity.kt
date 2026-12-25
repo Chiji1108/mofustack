@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mofustack.generated.Event
 import dev.mofustack.generated.EventForm
-import dev.mofustack.generated.MofuIssue
-import dev.mofustack.generated.MofuLocale
+import dev.mofustack.schema.MofuIssue
+import dev.mofustack.schema.MofuLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

@@ -1,4 +1,5 @@
 import Foundation
+import MofuSchema
 
 let receipt = try Receipt(
     id: ReceiptId("DCB5F442-705A-4EAA-9786-E18F08344AB9"),
@@ -16,7 +17,7 @@ let issues = ReceiptForm.Fields.price.validate(form.price)
 precondition(issues.first?.code == "decimal.scale")
 precondition(issues.first?.path == [.key("price")])
 precondition(issues.first?.limit == 2)
-let rounded = try MofuDecimal24x2.rounded(form.price, .halfEven)
+let rounded = try MofuDecimal<_24, _2>.rounded(form.price, .halfEven)
 precondition(rounded.description == "125.56")
 form.price = "125.500"
 form.opens = "09:00:00"
@@ -35,13 +36,21 @@ precondition(changed.changedFields(from: receipt) == ["title", "paid", "memo"])
 precondition(!Receipt.Fields.memo.sameValue(.missing, .value(nil)))
 precondition(!Receipt.Fields.title.sameValue("é", "e\u{0301}"))
 precondition(Receipt.Fields.opens.sameValue("09:00", "09:00:00"))
+// A missing memo comes before null, then text in the order of its code points.
+let memos: [MofuField<String?>] = [.value("🐾"), .value("\u{FF01}"), .value(nil), .missing]
+let sorted = memos.map { memo in
+    var copy = receipt
+    copy.memo = memo
+    return copy
+}.sorted(by: Receipt.OrderBy.memo).map(\.memo)
+precondition(sorted == memos.reversed())
 let before = try MofuInstant(seconds: -1, nanoseconds: 999_999_999)
 precondition(before.description == "1969-12-31T23:59:59.999999999Z")
 precondition(before.exactEpochMilliseconds == nil && before.floorEpochMilliseconds == -1)
 precondition((try? MofuInstant(epochMilliseconds: .min)) == nil)
 precondition((try? MofuInstant(epochMilliseconds: .max)) == nil)
 precondition((try? MofuInstant(seconds: -1, nanoseconds: -1)) == nil)
-precondition((try? MofuDecimal24x2(unscaled: saved.price.unscaled)) == saved.price)
+precondition((try? MofuDecimal<_24, _2>(unscaled: saved.price.unscaled)) == saved.price)
 form.ticket[0] = 88
 precondition(receipt.ticket[0] == 0)
 print("Receipt \(saved.price) at \(saved.createdAt)")

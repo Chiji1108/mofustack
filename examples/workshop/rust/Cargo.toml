@@ -1,0 +1,12 @@
+[package]
+name = "workshop-editor"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+workshop-models = { path = "../generated" }
+
+[[bin]]
+name = "workshop-editor"
+path = "main.rs"

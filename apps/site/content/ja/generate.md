@@ -28,7 +28,7 @@ export const EventForm = form(Event)
 
 ## mofu.config.ts を作る [#config]
 
-次の設定では、サードパーティーの JSON ライブラリなしで使えるモデルと検証器を生成します。各言語のガイドもこの設定を使います。
+次の設定では、JSON の読み書きを省いたモデルと検証器を生成します。各言語のガイドもこの設定を使います。
 
 ```ts
 import { defineConfig } from '@mofustack/cli'
@@ -46,7 +46,9 @@ npm exec --offline -- mofu generate
 npm exec --offline -- mofu generate --check
 ```
 
-`generated/` を開き、[Swift](/docs/swift)・[Kotlin](/docs/kotlin)・[Rust](/docs/rust) のガイドへ進みます。同じフォルダに `schema.ir.json`、`Event.schema.json`、マニフェストも入ります。マニフェストは生成物と一緒に保管してください。2つ目のコマンドは書き込まずに確認し、不足・差分・古い出力があれば失敗します。
+`generated/` を開き、[Swift](/docs/swift)・[Kotlin](/docs/kotlin)・[Rust](/docs/rust) のガイドへ進みます。各言語のファイルに入るのは自分で宣言したモデルだけです。エラーの型や `email()` の検査のような共通部分は、言語ごとに1つの Mofu Schema ライブラリから読み込みます。ライブラリは生成に使った CLI と同じバージョンにします。必要な名前とバージョンは各ファイルの2行目に書かれています。
+
+同じフォルダに `schema.ir.json`、`Event.schema.json`、マニフェストも入ります。マニフェストは生成物と一緒に保管してください。2つ目のコマンドは書き込まずに確認し、不足・差分・古い出力があれば失敗します。
 
 ## 入力途中の値を検証する [#try]
 

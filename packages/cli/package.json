@@ -6,10 +6,10 @@
   "type": "module",
   "engines": { "node": ">=24.12" },
   "bin": { "mofu": "./bin/mofu.mjs" },
-  "files": ["dist", "bin", "native"],
+  "files": ["dist", "bin"],
   "exports": {
     ".": "./dist/config.js",
-    "./emit": "./dist/emit/portable.js"
+    "./emit": "./dist/emit/index.js"
   },
   "dependencies": { "@mofustack/schema": "0.0.0" }
 }

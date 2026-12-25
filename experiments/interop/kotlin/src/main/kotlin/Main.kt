@@ -7,6 +7,7 @@ import dev.mofustack.interop.ReceiptRow
 import dev.mofustack.interop.Transfer
 import dev.mofustack.interop.v2.Transfer as TransferV2
 import dev.mofustack.receipts.*
+import dev.mofustack.schema.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray

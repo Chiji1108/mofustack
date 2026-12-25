@@ -46,7 +46,7 @@ npm run demo:reactions
 npm run demo:reactions:native -- '🐾🐾' '🇯🇵' '❤' '👨‍👩‍👧‍👦' '🏻'
 ```
 
-2つ目のコマンドは [TypeScript](../examples/reactions/edit.ts)、[Swift](../examples/reactions/native/main.swift)、[Kotlin](../examples/reactions/native/Main.kt)、[Rust](../examples/reactions/native/main.rs) で同じ編集を実行して出力を照合します。Swift 6、JDK、Gradle、Rust が必要です。ネイティブ向けの JSON 依存はありません。生成先は `.build/conformance/reactions` です。
+2つ目のコマンドは [TypeScript](../examples/reactions/edit.ts)、[Swift](../examples/reactions/native/main.swift)、[Kotlin](../examples/reactions/native/Main.kt)、[Rust](../examples/reactions/native/main.rs) で同じ編集を実行して出力を照合します。Swift 6、JDK、Gradle、Rust が必要です。この例の生成ファイルに JSON の読み書きは含みません。生成先は `.build/conformance/reactions` です。
 
 入力はコマンドライン引数1個につき1回の保存操作です。最初の値は `🐾` です。上の例では `🐾🐾` が `format.emoji` になり、最後の `🏻` が拒否されても直前に保存できた家族の絵文字が残ります。`Avatar` に読み込んだ `❤` と、明示的に変換した `print-club` も照合します。引数なしなら共通の確認例を実行します。
 
@@ -101,19 +101,19 @@ assert.deepEqual(json(bytes().length(1)).decode('AQ=='), Uint8Array.of(1))
 | Kotlin | `MofuText.normalize(raw, MofuText.TRIM, MofuText.ASCII_LOWER)` |
 | Rust | `MofuText::normalize(raw, &[MofuText::Trim, MofuText::AsciiLower])` |
 
-ネイティブの `MofuText` はテキスト型を使うと生成されます。フォームへ入力するたびに書き換えるとカーソルや入力中の文字列に影響するため、取り込み時や確定操作に合わせて使います。
+ネイティブの `MofuText` は各言語のライブラリに入っています。フォームへ入力するたびに書き換えるとカーソルや入力中の文字列に影響するため、取り込み時や確定操作に合わせて使います。
 
 ## Unicode データの保守
 
 `npm run demo:reactions` で確認できます。[生成器](../scripts/emoji.mjs)は同じ接尾部を共有する非循環の状態機械を作り、連続した遷移を範囲で格納します。18.0 の照合表は269状態、1,163区間、6,355バイトです。生成時と `npm run check` では、圧縮後の全経路を展開して元のコードポイント列と照合します。余計な遷移、欠けた遷移、区間の重複、終端の分類違いを検出します。2つのモードで表を共有します。
 
 - TypeScript は名前付き import と未使用コードを除くバンドラーを使います。検証用テーブルは最初の使用時に展開します。ESM を直接読む処理系、パッケージの配布ファイルや IR を読む開発ツールにはデータモジュールも含まれます。
-- ネイティブの生成器は `emoji` があるときだけ表と [Unicode ライセンス](../packages/schema/UNICODE-LICENSE.txt) を出力します。IR と JSON Schema にはバージョンと許容モードを記録します。バージョン違いの IR は診断します。
+- ネイティブの表は[言語ごとのライブラリ](../native/README.md)に1つずつ入り、生成ファイルには含みません。Rust は使わない表を実行ファイルから除きます。Swift では表がアプリに残ります。Kotlin では R8 が使わないクラスを除けます。IR と JSON Schema にはバージョンと許容モードを記録します。バージョン違いの IR は診断します。
 - `npm run measure:features` で未使用、使用、両モードのサイズと表の重複を確認できます。[照合テスト](../tests/unicode/cases.ts)は公式ファイルを直接読み、印字列とコードポイントが一致することから確認します。全5,244行を両モードで試し、追加の失敗・既定値を含めて10,540件です。
 
 更新はレビュー可能な変更として扱います。
 
 1. Unicode 公式の版付き URL から `emoji-test.txt` を取得し、[固定ファイル](../tests/unicode/emoji-test.txt) を置き換えます。[利用条件](https://www.unicode.org/license.txt) を確認します。
 2. `shasum -a 256 tests/unicode/emoji-test.txt`、ヘッダーの版と各区分の件数を確認し、[source.json](../tests/unicode/source.json) の URL、版、ハッシュ、件数を更新します。以前の受理集合との増減と、追加テストで拒否していた列が公式採用されたかを確認します。
-3. `npm run generate:emoji`、`npm run generate` を実行します。状態数や区間数がビット幅を超えたら、生成器と4言語のデコーダーを同時に更新します。
+3. `npm run generate:emoji`、`npm run generate` を実行します。前者は TypeScript と3つのライブラリの表をまとめて更新します。状態数や区間数がビット幅を超えたら、生成器と4言語のデコーダーを同時に更新します。
 4. 明示した版の期待値とドキュメントを更新し、`npm run verify`、`npm run test:features`、`npm run measure:features` を実行します。新しい絵文字を保存する前に読み手の対応版を確認します。
